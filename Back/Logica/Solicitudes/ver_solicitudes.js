@@ -1,4 +1,4 @@
-const db = require("../../Datos/Reservas/conexion");
+const { LogicaBase } = require("../Pantalla_principal/logica_base");
 const deportes = require("../../Datos/Canchas/catalogo");
 
 /**
@@ -6,11 +6,7 @@ const deportes = require("../../Datos/Canchas/catalogo");
  * El administrador de CanchaYA ve las solicitudes de registro de complejos,
  * primero las pendientes, y puede abrir el detalle de cada una.
  */
-class VerSolicitudes {
-  constructor(database = db) {
-    this.db = database;
-  }
-
+class VerSolicitudes extends LogicaBase {
   /** Convierte una fila de complejos + usuarios en el objeto que usa el navegador. */
   aSolicitud(fila) {
     const idsDeportes = JSON.parse(fila.deportes_json);
@@ -51,24 +47,22 @@ class VerSolicitudes {
     return fila ? this.aSolicitud(fila) : null;
   }
 
-  registrarRutas(servidor) {
-    const { app } = servidor;
-
-    app.get("/api/admin/solicitudes", servidor.requerirAdministrador, (req, res) => {
-      const solicitudes = this.listar();
-      res.json({
-        pendientes: solicitudes.filter((solicitud) => solicitud.estado === "Pendiente de aprobación").length,
-        solicitudes
-      });
+  // Acción «listarSolicitudesDeComplejos» de la API (POST /api, ver Back/API/api.js).
+  atenderListarSolicitudes(req, res) {
+    const solicitudes = this.listar();
+    res.json({
+      pendientes: solicitudes.filter((solicitud) => solicitud.estado === "Pendiente de aprobación").length,
+      solicitudes
     });
+  }
 
-    app.get("/api/admin/solicitudes/:id", servidor.requerirAdministrador, (req, res) => {
-      const solicitud = this.buscar(req.params.id);
-      if (!solicitud) {
-        return res.status(404).json({ error: "No se encontró esa solicitud." });
-      }
-      res.json(solicitud);
-    });
+  // Acción «verSolicitudDeComplejo» de la API (POST /api, ver Back/API/api.js).
+  atenderVerSolicitud(req, res) {
+    const solicitud = this.buscar(req.body.id);
+    if (!solicitud) {
+      return res.status(404).json({ error: "No se encontró esa solicitud." });
+    }
+    res.json(solicitud);
   }
 }
 

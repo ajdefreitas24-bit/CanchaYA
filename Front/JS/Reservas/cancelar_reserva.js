@@ -2,8 +2,8 @@
  * Historia «Cancelar reserva» (épica Reservas).
  * En «Ver reservaciones» el jugador ve sus reservas confirmadas y puede
  * cancelar una. El horario vuelve a quedar disponible y el complejo recibe
- * un aviso. Habla con GET /api/jugador/reservaciones y
- * POST /api/jugador/reservaciones/:id/cancelar.
+ * un aviso. Habla con la API (POST /api) con las acciones
+ * «listarReservasDelJugador» y «cancelarReserva».
  */
 class CancelarReservaVista extends Vista {
   constructor(app) {
@@ -22,7 +22,7 @@ class CancelarReservaVista extends Vista {
 
   async actualizar(usuario) {
     if (usuario?.tipo !== "jugador") return;
-    const { reservaciones } = await this.api.consultar("/api/jugador/reservaciones");
+    const { reservaciones } = await this.api.llamar("listarReservasDelJugador");
     this.app.actualizarContador(this.contador, reservaciones.length);
     if (!this.seccion.hidden) this.renderizar(reservaciones);
   }
@@ -50,7 +50,7 @@ class CancelarReservaVista extends Vista {
     if (!confirmar) return;
     boton.disabled = true;
     try {
-      const resultado = await this.api.consultar(`/api/jugador/reservaciones/${encodeURIComponent(reservaId)}/cancelar`, { method: "POST" });
+      const resultado = await this.api.llamar("cancelarReserva", { id: reservaId });
       this.app.mostrarMensajeSesion(resultado.mensaje);
       await this.app.actualizarVistas();
     } catch (error) {

@@ -3,7 +3,7 @@
  * Después de elegir una cancha, el jugador ve un calendario de 30 días y, para
  * el día elegido, las horas libres. Las horas salen de los horarios que registró
  * el complejo (historia Agregar horario) menos las que ya están reservadas.
- * Habla con GET /api/canchas/:id y GET /api/canchas/:id/disponibilidad?fecha=.
+ * Habla con la API (POST /api) con las acciones «verCancha» y «verHorariosDisponibles».
  */
 class VerHorariosDisponiblesVista extends Vista {
   constructor(app) {
@@ -50,7 +50,7 @@ class VerHorariosDisponiblesVista extends Vista {
   async seleccionarCancha(id) {
     this.app.ocultarError();
     try {
-      const cancha = await this.api.consultar(`/api/canchas/${encodeURIComponent(id)}`);
+      const cancha = await this.api.llamar("verCancha", { id });
       this.cancha = cancha;
       this.fecha = this.fechaActual;
       this.inicioSemana = 0;
@@ -105,7 +105,7 @@ class VerHorariosDisponiblesVista extends Vista {
     this.elementos.acciones.hidden = true;
     this.elementos.listaHorarios.innerHTML = '<p class="loading-message">Consultando horarios...</p>';
     try {
-      const datos = await this.api.consultar(`/api/canchas/${encodeURIComponent(this.cancha.id)}/disponibilidad?fecha=${encodeURIComponent(this.fecha)}`);
+      const datos = await this.api.llamar("verHorariosDisponibles", { id: this.cancha.id, fecha: this.fecha });
       this.horarios = datos.horarios;
       this.renderizarFechas();
       this.renderizarHorarios();

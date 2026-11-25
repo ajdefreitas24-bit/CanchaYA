@@ -104,7 +104,7 @@
           <button class="secondary-button" id="show-reservations" type="button">Ver reservaciones <span class="count-badge" id="reservation-count" hidden>0</span></button>
           <button class="secondary-button" id="show-player-notifications" type="button">Notificaciones <span class="count-badge" id="player-notification-count" hidden>0</span></button>
         </div>
-        <!-- Estas listas se completan desde /api/jugador/* y se actualizan durante la sesión. -->
+        <!-- Estas listas se completan con la API (POST /api) y se actualizan durante la sesión. -->
         <section class="dashboard-list" id="player-reservations" hidden aria-labelledby="player-reservations-title">
           <div class="section-title"><h2 id="player-reservations-title">Mis reservaciones</h2></div>
           <div class="request-list" id="player-reservations-list"></div>

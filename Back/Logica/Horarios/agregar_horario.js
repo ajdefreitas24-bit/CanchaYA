@@ -1,5 +1,5 @@
 const crypto = require("node:crypto");
-const db = require("../../Datos/Reservas/conexion");
+const { LogicaBase } = require("../Pantalla_principal/logica_base");
 
 /**
  * Historia «Agregar horario» (épica Horarios). Sigue su diagrama de actividades:
@@ -9,14 +9,10 @@ const db = require("../../Datos/Reservas/conexion");
  *   4. Registrar el horario                             -> objeto «Horario».
  * El encargado entra con la cuenta del complejo, desde el panel de su complejo.
  */
-class AgregarHorario {
+class AgregarHorario extends LogicaBase {
   /** Las horas van en punto, entre las 07:00 y las 22:00. */
   static HORA_MINIMA = 7;
   static HORA_MAXIMA = 22;
-
-  constructor(database = db) {
-    this.db = database;
-  }
 
   /** Paso 1 del diagrama: la «Lista de canchas» del complejo. */
   buscarCanchasDelComplejo(complejoId) {
@@ -123,43 +119,43 @@ class AgregarHorario {
     `).all(complejoId, desde).map((fila) => ({ ...fila }));
   }
 
-  registrarRutas(servidor) {
-    const { app } = servidor;
+  // Paso 1: el navegador pregunta si hay canchas antes de mostrar el formulario.
+  // Acción «listarHorariosDelComplejo» de la API (POST /api, ver Back/API/api.js).
+  atenderListarHorarios(req, res) {
+    const servidor = this.servidor;
+    res.json({
+      canchas: this.buscarCanchasDelComplejo(req.usuario.id),
+      horarios: this.listarHorarios(req.usuario.id, servidor.fechaLocal())
+    });
+  }
 
-    // Paso 1: el navegador pregunta si hay canchas antes de mostrar el formulario.
-    app.get("/api/complejo/horarios", servidor.requerirComplejo, (req, res) => {
-      res.json({
-        canchas: this.buscarCanchasDelComplejo(req.usuario.id),
-        horarios: this.listarHorarios(req.usuario.id, servidor.fechaLocal())
+  // El encargado presiona «Guardar».
+  // Acción «agregarHorario» de la API (POST /api, ver Back/API/api.js).
+  atenderAgregarHorario(req, res) {
+    const servidor = this.servidor;
+    const canchas = this.buscarCanchasDelComplejo(req.usuario.id);
+
+    // Paso 2: validar. [Datos inválidos] -> mostrar los datos faltantes o inválidos.
+    const validacion = this.validarDatos(req.body || {}, canchas, servidor);
+    if (!validacion.valido) {
+      return res.status(400).json({
+        error: "Revisa los datos faltantes o inválidos.",
+        errores: validacion.errores
       });
-    });
+    }
 
-    // El encargado presiona «Guardar».
-    app.post("/api/complejo/horarios", servidor.requerirComplejo, (req, res) => {
-      const canchas = this.buscarCanchasDelComplejo(req.usuario.id);
+    // Paso 3: verificar superposición. [Se superpone] -> mostrar el horario con el que choca.
+    const superpuesto = this.buscarSuperposicion(validacion.horario);
+    if (superpuesto) {
+      return res.status(409).json({
+        error: `El horario se superpone con el de ${superpuesto.horaInicio} a ${superpuesto.horaFin} del ${superpuesto.fecha} en esa cancha.`,
+        superpuesto
+      });
+    }
 
-      // Paso 2: validar. [Datos inválidos] -> mostrar los datos faltantes o inválidos.
-      const validacion = this.validarDatos(req.body || {}, canchas, servidor);
-      if (!validacion.valido) {
-        return res.status(400).json({
-          error: "Revisa los datos faltantes o inválidos.",
-          errores: validacion.errores
-        });
-      }
-
-      // Paso 3: verificar superposición. [Se superpone] -> mostrar el horario con el que choca.
-      const superpuesto = this.buscarSuperposicion(validacion.horario);
-      if (superpuesto) {
-        return res.status(409).json({
-          error: `El horario se superpone con el de ${superpuesto.horaInicio} a ${superpuesto.horaFin} del ${superpuesto.fecha} en esa cancha.`,
-          superpuesto
-        });
-      }
-
-      // Paso 4: registrar y responder el mensaje de éxito.
-      const horario = this.registrar(validacion.horario);
-      res.status(201).json({ mensaje: "Horario registrado con éxito", horario });
-    });
+    // Paso 4: registrar y responder el mensaje de éxito.
+    const horario = this.registrar(validacion.horario);
+    res.status(201).json({ mensaje: "Horario registrado con éxito", horario });
   }
 }
 

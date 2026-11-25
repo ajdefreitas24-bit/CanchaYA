@@ -1,7 +1,7 @@
 /**
  * Historia «Reservar cancha» (épica Reservas), primera parte.
  * Cuando el jugador presiona «Confirmar horarios», se apartan las horas
- * elegidas por 90 segundos (POST /api/reservas/bloquear) para que nadie más
+ * elegidas por 90 segundos (acción «bloquearHorarios» de la API) para que nadie más
  * las tome, y se pasa a la página de datos del jugador (Reservas/reservar.js).
  */
 class ReservarCanchaVista extends Vista {
@@ -18,7 +18,7 @@ class ReservarCanchaVista extends Vista {
     this.boton.disabled = true;
     this.app.ocultarError();
     try {
-      const resultado = await this.api.enviar("/api/reservas/bloquear", {
+      const resultado = await this.api.llamar("bloquearHorarios", {
         canchaId: verHorarios.cancha.id,
         fecha: verHorarios.fecha,
         horarios: horas

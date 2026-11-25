@@ -3,7 +3,8 @@
  * El encargado del complejo (ya aprobado) publica una cancha: deporte (solo los
  * que ofrece su complejo), nombre, ubicación, capacidad, precio por hora y foto.
  * También puede editar las canchas que ya tiene.
- * Habla con GET, POST y PATCH /api/complejo/canchas.
+ * Habla con la API (POST /api) con las acciones «listarCanchasDelComplejo»,
+ * «agregarCancha» y «editarCancha».
  */
 class AgregarCanchaPagina extends Pagina {
   constructor() {
@@ -33,9 +34,9 @@ class AgregarCanchaPagina extends Pagina {
     if (!(await this.exigirSesion("complejo"))) return;
     try {
       const [{ deportes }, { ubicaciones }, misCanchas] = await Promise.all([
-        this.api.consultar("/api/deportes"),
-        this.api.consultar("/api/ubicaciones"),
-        this.api.consultar("/api/complejo/canchas")
+        this.api.llamar("listarDeportes"),
+        this.api.llamar("listarUbicaciones"),
+        this.api.llamar("listarCanchasDelComplejo")
       ]);
       this.zonaDelComplejo = misCanchas.zona;
       this.llenarOpciones(deportes.filter((deporte) => misCanchas.deportes.includes(deporte.id)), ubicaciones);
@@ -143,10 +144,10 @@ class AgregarCanchaPagina extends Pagina {
       if (foto) datos.foto = await ApiCliente.leerArchivo(foto);
       const editando = Boolean(this.canchaEditandoId);
       await (editando
-        ? this.api.enviar(`/api/complejo/canchas/${encodeURIComponent(this.canchaEditandoId)}`, datos, "PATCH")
-        : this.api.enviar("/api/complejo/canchas", datos));
+        ? this.api.llamar("editarCancha", { ...datos, id: this.canchaEditandoId })
+        : this.api.llamar("agregarCancha", datos));
       this.reiniciarFormulario();
-      this.mostrarCanchas((await this.api.consultar("/api/complejo/canchas")).canchas);
+      this.mostrarCanchas((await this.api.llamar("listarCanchasDelComplejo")).canchas);
       await this.ventana.mostrar(editando
         ? "La información de la cancha se actualizó."
         : "La cancha se publicó y ya está disponible para los jugadores.");

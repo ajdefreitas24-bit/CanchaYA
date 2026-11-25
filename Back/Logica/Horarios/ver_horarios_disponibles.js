@@ -1,5 +1,5 @@
-const db = require("../../Datos/Reservas/conexion");
-const { horariosBloqueados } = require("./bloquear_horario");
+const { LogicaBase } = require("../Pantalla_principal/logica_base");
+const { bloqueoDeHorarios } = require("./bloquear_horario");
 
 /**
  * Historia «Ver horarios disponibles» (épica Horarios).
@@ -7,11 +7,7 @@ const { horariosBloqueados } = require("./bloquear_horario");
  * encargado registró con «Agregar horario», menos las ya confirmadas.
  * Las que otro jugador está reservando en ese momento salen como «En proceso».
  */
-class VerHorariosDisponibles {
-  constructor(database = db) {
-    this.db = database;
-  }
-
+class VerHorariosDisponibles extends LogicaBase {
   /** Escribe una hora como "08:00". */
   formatoHora(hora) {
     return `${String(hora).padStart(2, "0")}:00`;
@@ -51,30 +47,30 @@ class VerHorariosDisponibles {
     `).all(canchaId, fecha).map(({ hora_inicio }) => hora_inicio));
   }
 
-  registrarRutas(servidor) {
-    // Devuelve las horas libres; el bloqueo temporal se informa como estado, no se oculta.
-    servidor.app.get("/api/canchas/:id/disponibilidad", (req, res) => {
-      const cancha = servidor.buscarCancha(req.params.id);
-      if (!cancha) {
-        return res.status(404).json({ error: "No se encontró la cancha." });
-      }
+  // Devuelve las horas libres; el bloqueo temporal se informa como estado, no se oculta.
+  // Acción «verHorariosDisponibles» de la API (POST /api, ver Back/API/api.js).
+  atenderDisponibilidad(req, res) {
+    const servidor = this.servidor;
+    const cancha = servidor.buscarCancha(req.body.id);
+    if (!cancha) {
+      return res.status(404).json({ error: "No se encontró la cancha." });
+    }
 
-      const fecha = servidor.parsearFecha(req.query.fecha);
-      if (!fecha) {
-        return res.status(400).json({ error: "La fecha debe tener el formato AAAA-MM-DD." });
-      }
-      const diferenciaDias = servidor.diasDesdeHoy(fecha);
-      if (diferenciaDias < 0 || diferenciaDias > 30) {
-        return res.status(400).json({ error: "La fecha debe estar entre hoy y los próximos 30 días." });
-      }
+    const fecha = servidor.parsearFecha(req.body.fecha);
+    if (!fecha) {
+      return res.status(400).json({ error: "La fecha debe tener el formato AAAA-MM-DD." });
+    }
+    const diferenciaDias = servidor.diasDesdeHoy(fecha);
+    if (diferenciaDias < 0 || diferenciaDias > 30) {
+      return res.status(400).json({ error: "La fecha debe estar entre hoy y los próximos 30 días." });
+    }
 
-      const bloqueados = horariosBloqueados(cancha.id, req.query.fecha);
-      const confirmados = this.horasConfirmadas(cancha.id, req.query.fecha);
-      const horarios = this.horariosDisponibles(req.query.fecha, cancha)
-        .filter((horario) => !confirmados.has(horario.inicio))
-        .map((horario) => ({ ...horario, bloqueado: bloqueados.has(horario.inicio) }));
-      res.json({ cancha, fecha: req.query.fecha, horarios });
-    });
+    const bloqueados = bloqueoDeHorarios.horariosBloqueados(cancha.id, req.body.fecha);
+    const confirmados = this.horasConfirmadas(cancha.id, req.body.fecha);
+    const horarios = this.horariosDisponibles(req.body.fecha, cancha)
+      .filter((horario) => !confirmados.has(horario.inicio))
+      .map((horario) => ({ ...horario, bloqueado: bloqueados.has(horario.inicio) }));
+    res.json({ cancha, fecha: req.body.fecha, horarios });
   }
 }
 

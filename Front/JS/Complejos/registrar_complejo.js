@@ -12,7 +12,7 @@
  *   5. El servidor crea la cuenta del dueño y registra la solicitud (Pendiente de aprobación).
  *   6. «Solicitud enviada, pendiente de aprobación» -> Presionar «Aceptar» -> vuelve a la página principal.
  *
- * Habla con GET /api/complejos/formulario y POST /api/complejos/registro
+ * Habla con la API (POST /api) con las acciones «verFormularioComplejo» y «registrarComplejo»
  * (Back/Logica/Complejos/registrar_complejo.js).
  */
 class RegistrarComplejoPagina extends Pagina {
@@ -34,7 +34,7 @@ class RegistrarComplejoPagina extends Pagina {
   /** Paso 1: buscar las zonas y los deportes y mostrar el formulario. */
   async iniciar() {
     try {
-      const { zonas, deportes } = await this.api.consultar("/api/complejos/formulario");
+      const { zonas, deportes } = await this.api.llamar("verFormularioComplejo");
       this.mostrarFormulario(zonas, deportes);
     } catch (error) {
       this.mostrarTexto(this.elementos.cargando, error.message);
@@ -84,7 +84,7 @@ class RegistrarComplejoPagina extends Pagina {
     this.mostrarTexto(e.error);
     e.botonRegistrar.disabled = true;
     try {
-      const respuesta = await this.api.enviar("/api/complejos/registro", this.leerDatos());
+      const respuesta = await this.api.llamar("registrarComplejo", this.leerDatos());
       // Paso 6: «Solicitud enviada, pendiente de aprobación» -> Presionar «Aceptar» -> fin.
       await this.ventana.mostrar(respuesta.mensaje, { boton: "Aceptar" });
       this.volverAlInicio();

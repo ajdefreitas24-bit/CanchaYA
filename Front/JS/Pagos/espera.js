@@ -3,7 +3,7 @@
  * Consulta cada 2,5 segundos el estado de la reserva y regresa al inicio
  * cuando el complejo confirma o deniega el pago. Hereda de Pagina.
  */
-class WaitingPage extends Pagina {
+class EsperaPagoPagina extends Pagina {
   constructor() {
     super();
     // El ID llega en la URL y el token identifica la cuenta en esta pestaña.
@@ -21,7 +21,7 @@ class WaitingPage extends Pagina {
     }
 
     try {
-      const datos = await this.api.consultar(`/api/jugador/reservas/${encodeURIComponent(this.reservaId)}/estado`);
+      const datos = await this.api.llamar("verEstadoReserva", { id: this.reservaId });
       if (datos.estado === "confirmada" || datos.estado === "denegada") {
         window.clearInterval(this.intervalo);
         sessionStorage.setItem("canchaya.reservation-result", datos.estado);
@@ -45,4 +45,4 @@ class WaitingPage extends Pagina {
   }
 }
 
-new WaitingPage();
+new EsperaPagoPagina();

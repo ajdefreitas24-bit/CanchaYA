@@ -3,7 +3,7 @@
  * El administrador de CanchaYA ve las solicitudes de registro de complejos
  * (primero las pendientes) y abre el detalle de cada una. Para aprobar o
  * rechazar usa ModificarSolicitudVista (historia Modificar solicitudes).
- * Habla con GET /api/admin/solicitudes y GET /api/admin/solicitudes/:id.
+ * Habla con la API (POST /api) con las acciones «listarSolicitudesDeComplejos» y «verSolicitudDeComplejo».
  */
 class VerSolicitudesPagina extends Pagina {
   constructor() {
@@ -39,7 +39,7 @@ class VerSolicitudesPagina extends Pagina {
     this.elementos.seccionDetalle.hidden = true;
     this.elementos.seccionLista.hidden = false;
     try {
-      const { pendientes, solicitudes } = await this.api.consultar("/api/admin/solicitudes");
+      const { pendientes, solicitudes } = await this.api.llamar("listarSolicitudesDeComplejos");
       this.elementos.resumen.textContent = pendientes
         ? `Tienes ${pendientes} solicitud${pendientes === 1 ? "" : "es"} pendiente${pendientes === 1 ? "" : "s"} de revisar.`
         : "No hay solicitudes pendientes.";
@@ -61,7 +61,7 @@ class VerSolicitudesPagina extends Pagina {
   async mostrarDetalle(id) {
     this.mostrarTexto(this.elementos.error);
     try {
-      const solicitud = await this.api.consultar(`/api/admin/solicitudes/${encodeURIComponent(id)}`);
+      const solicitud = await this.api.llamar("verSolicitudDeComplejo", { id });
       const dato = (etiqueta, valor) => `<p><strong>${etiqueta}:</strong> ${Formato.escaparHTML(valor)}</p>`;
       this.elementos.detalle.innerHTML = `
         <div class="request-info">

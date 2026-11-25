@@ -1,4 +1,4 @@
-const db = require("../../Datos/Reservas/conexion");
+const { LogicaBase } = require("../Pantalla_principal/logica_base");
 
 /**
  * Historia «Modificar solicitudes» (épica Complejos).
@@ -6,12 +6,8 @@ const db = require("../../Datos/Reservas/conexion");
  * la cuenta del dueño se activa y ya puede iniciar sesión y agregar canchas.
  * Para rechazarla debe escribir el motivo, que el dueño ve al intentar entrar.
  */
-class ModificarSolicitudes {
+class ModificarSolicitudes extends LogicaBase {
   static ESTADOS = ["Aprobado", "Rechazado"];
-
-  constructor(database = db) {
-    this.db = database;
-  }
 
   /** Revisa la decisión y el motivo; devuelve el error o null. */
   validar(estado, motivo) {
@@ -34,23 +30,22 @@ class ModificarSolicitudes {
     return Number(resultado.changes) === 1;
   }
 
-  registrarRutas(servidor) {
-    servidor.app.post("/api/admin/solicitudes/:id/decision", servidor.requerirAdministrador, (req, res) => {
-      const estado = req.body?.estado;
-      const motivo = typeof req.body?.motivo === "string" ? req.body.motivo.trim() : "";
-      const error = this.validar(estado, motivo);
-      if (error) {
-        return res.status(400).json({ error });
-      }
-      if (!this.cambiarEstado(req.params.id, estado, motivo)) {
-        return res.status(409).json({ error: "Esa solicitud no existe o ya fue revisada." });
-      }
-      res.json({
-        estado,
-        mensaje: estado === "Aprobado"
-          ? "Solicitud aprobada. El complejo ya puede iniciar sesión."
-          : "Solicitud rechazada. El dueño verá el motivo al intentar entrar."
-      });
+  // Acción «decidirSolicitudDeComplejo» de la API (POST /api, ver Back/API/api.js).
+  atenderDecision(req, res) {
+    const estado = req.body?.estado;
+    const motivo = typeof req.body?.motivo === "string" ? req.body.motivo.trim() : "";
+    const error = this.validar(estado, motivo);
+    if (error) {
+      return res.status(400).json({ error });
+    }
+    if (!this.cambiarEstado(req.body.id, estado, motivo)) {
+      return res.status(409).json({ error: "Esa solicitud no existe o ya fue revisada." });
+    }
+    res.json({
+      estado,
+      mensaje: estado === "Aprobado"
+        ? "Solicitud aprobada. El complejo ya puede iniciar sesión."
+        : "Solicitud rechazada. El dueño verá el motivo al intentar entrar."
     });
   }
 }

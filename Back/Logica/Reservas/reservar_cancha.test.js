@@ -4,6 +4,8 @@ const os = require("node:os");
 const path = require("node:path");
 const { once } = require("node:events");
 const { after, test } = require("node:test");
+// Las pruebas hablan con la API única (POST /api); ver Back/API/pruebas_api.js.
+require("../../API/pruebas_api").usarApiUnica();
 
 // Toda la integración corre contra archivos temporales para no alterar la base real.
 const directorioTemporal = fs.mkdtempSync(path.join(os.tmpdir(), "canchaya-test-"));
@@ -206,7 +208,7 @@ test("bloquea varios horarios, valida la reserva, conserva el pago pendiente y l
   const canchaCreada = (await nuevaCancha.json()).cancha;
   const canchaId = canchaCreada.id;
   assert.ok(canchaCreada.fotoUrl);
-  assert.equal((await fetch(`${baseUrl}${canchaCreada.fotoUrl}`)).status, 200);
+  assert.match(canchaCreada.fotoUrl, /^data:image\/png;base64,/); // la foto viaja como dato
   assert.equal(canchaCreada.complejo, "Complejo Deportivo Montalbán");
   assert.equal(canchaCreada.ubicacion, "Montalbán, Caracas, Venezuela");
   assert.equal(canchaCreada.capacidadPersonas, 22);
@@ -230,7 +232,7 @@ test("bloquea varios horarios, valida la reserva, conserva el pago pendiente y l
   assert.equal(edicionCancha.status, 200);
   const canchaEditada = (await edicionCancha.json()).cancha;
   assert.equal(canchaEditada.nombre, "Cancha de Prueba Editada");
-  assert.equal((await fetch(`${baseUrl}${canchaEditada.fotoUrl}`)).status, 200);
+  assert.equal(canchaEditada.fotoUrl, canchaCreada.fotoUrl); // conserva la foto si no se envía otra
   const edicionAjena = await fetch(`${baseUrl}/api/complejo/canchas/${canchaId}`, {
     method: "PATCH",
     headers: { Authorization: `Bearer ${cookieComplejoAjeno}`, "Content-Type": "application/json" },
@@ -416,12 +418,11 @@ test("bloquea varios horarios, valida la reserva, conserva el pago pendiente y l
   const solicitudDetalle = await detalleAdmin.json();
   assert.equal(solicitudDetalle.jugador.nombre, "María Pérez");
   assert.equal(solicitudDetalle.cuentaJugador.correo, "maria@example.com");
-  const imagenReferencia = await fetch(`${baseUrl}${solicitudDetalle.referenciaUrl}`, {
+  const imagenReferencia = await fetch(`${baseUrl}/api/complejo/solicitudes/${reservaPago.reservaId}/referencia`, {
     headers: { Authorization: `Bearer ${cookieComplejo}` }
   });
   assert.equal(imagenReferencia.status, 200);
-  assert.match(imagenReferencia.headers.get("content-type"), /^image\//);
-  assert.ok((await imagenReferencia.arrayBuffer()).byteLength > 0);
+  assert.match((await imagenReferencia.json()).imagen, /^data:image\/(png|jpeg|webp);base64,.+/);
 
   const confirmacion = await fetch(`${baseUrl}/api/complejo/solicitudes/${reservaPago.reservaId}/decision`, {
     method: "POST",

@@ -4,6 +4,8 @@ const os = require("node:os");
 const path = require("node:path");
 const { once } = require("node:events");
 const { after, before, test } = require("node:test");
+// Las pruebas hablan con la API única (POST /api); ver Back/API/pruebas_api.js.
+require("../../API/pruebas_api").usarApiUnica();
 
 // Pruebas de «Agregar cancha» y «Agregar horario» con una base temporal.
 const directorioTemporal = fs.mkdtempSync(path.join(os.tmpdir(), "canchaya-horarios-"));

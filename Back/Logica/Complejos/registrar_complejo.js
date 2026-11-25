@@ -1,7 +1,7 @@
-const db = require("../../Datos/Reservas/conexion");
+const { LogicaBase } = require("../Pantalla_principal/logica_base");
 const deportes = require("../../Datos/Canchas/catalogo");
 const ubicacionesCaracas = require("../../Datos/Canchas/ubicaciones");
-const { authenticationService } = require("../Usuarios/autenticacion");
+const { autenticacion } = require("../Usuarios/autenticacion");
 
 /**
  * Historia «Registrar complejo» (épica Complejos). Sigue su diagrama de actividades:
@@ -13,7 +13,7 @@ const { authenticationService } = require("../Usuarios/autenticacion");
  * El complejo queda «Pendiente de aprobación» y su cuenta no puede entrar hasta
  * que el administrador lo apruebe (historias Ver y Modificar solicitudes).
  */
-class RegistrarComplejo {
+class RegistrarComplejo extends LogicaBase {
   /** Formatos venezolanos que se revisan con expresiones regulares. */
   static FORMATOS = {
     cedula: /^[VE]-\d{6,9}$/, // V-12345678
@@ -21,10 +21,6 @@ class RegistrarComplejo {
     correo: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/,
     rif: /^[JGVEP]-\d{8}-\d$/ // J-12345678-9
   };
-
-  constructor(database = db) {
-    this.db = database;
-  }
 
   /** Paso 1 del diagrama: la «Lista de zonas y deportes». */
   buscarZonasYDeportes() {
@@ -99,7 +95,7 @@ class RegistrarComplejo {
   registrar(valores) {
     this.db.exec("BEGIN IMMEDIATE");
     try {
-      const cuenta = authenticationService.crearUsuario({
+      const cuenta = autenticacion.crearUsuario({
         nombre: valores.nombreComplejo,
         correo: valores.correo,
         password: valores.password,
@@ -118,32 +114,30 @@ class RegistrarComplejo {
     }
   }
 
-  registrarRutas(servidor) {
-    const { app } = servidor;
+  // Paso 1: zonas y deportes para llenar el formulario de registro.
+  // Acción «verFormularioComplejo» de la API (POST /api, ver Back/API/api.js).
+  atenderFormulario(req, res) {
+    res.json(this.buscarZonasYDeportes());
+  }
 
-    // Paso 1: zonas y deportes para llenar el formulario de registro.
-    app.get("/api/complejos/formulario", (req, res) => {
-      res.json(this.buscarZonasYDeportes());
-    });
+  // El dueño presiona «Registrar».
+  // Acción «registrarComplejo» de la API (POST /api, ver Back/API/api.js).
+  atenderRegistro(req, res) {
+    // Paso 2: [Datos inválidos] -> mostrar los datos faltantes o inválidos.
+    const validacion = this.validarDatos(req.body || {});
+    if (!validacion.valido) {
+      return res.status(400).json({ error: "Revisa los datos faltantes o inválidos.", errores: validacion.errores });
+    }
 
-    // El dueño presiona «Registrar».
-    app.post("/api/complejos/registro", (req, res) => {
-      // Paso 2: [Datos inválidos] -> mostrar los datos faltantes o inválidos.
-      const validacion = this.validarDatos(req.body || {});
-      if (!validacion.valido) {
-        return res.status(400).json({ error: "Revisa los datos faltantes o inválidos.", errores: validacion.errores });
-      }
+    // Paso 3: [Ya registrado] -> mostrar cuál de los dos ya existe.
+    const repetidos = this.verificarCorreoYRif(validacion.valores.correo, validacion.valores.rif);
+    if (Object.keys(repetidos).length > 0) {
+      return res.status(409).json({ error: "El correo o el RIF ya están registrados.", errores: repetidos });
+    }
 
-      // Paso 3: [Ya registrado] -> mostrar cuál de los dos ya existe.
-      const repetidos = this.verificarCorreoYRif(validacion.valores.correo, validacion.valores.rif);
-      if (Object.keys(repetidos).length > 0) {
-        return res.status(409).json({ error: "El correo o el RIF ya están registrados.", errores: repetidos });
-      }
-
-      // Pasos 4 y 5: crear la cuenta y registrar la solicitud.
-      this.registrar(validacion.valores);
-      res.status(201).json({ mensaje: "Solicitud enviada, pendiente de aprobación" });
-    });
+    // Pasos 4 y 5: crear la cuenta y registrar la solicitud.
+    this.registrar(validacion.valores);
+    res.status(201).json({ mensaje: "Solicitud enviada, pendiente de aprobación" });
   }
 }
 

@@ -1,7 +1,7 @@
 /**
  * Historia «Buscar por zona» (épica Canchas).
  * El jugador elige una zona de Caracas y ve las canchas de esa zona,
- * sin tener que elegir un deporte. Habla con GET /api/canchas/zona/:zona.
+ * sin tener que elegir un deporte. Habla con la API (POST /api) con la acción «buscarCanchasPorZona».
  */
 class BuscarPorZonaVista extends Vista {
   constructor(app) {
@@ -26,7 +26,7 @@ class BuscarPorZonaVista extends Vista {
   buscar(zona) {
     return this.app.buscador.mostrarResultados(
       `Canchas en ${zona}`,
-      () => this.api.consultar(`/api/canchas/zona/${encodeURIComponent(zona)}`),
+      () => this.api.llamar("buscarCanchasPorZona", { zona }),
       `Todavía no hay canchas registradas en ${zona}.`
     );
   }

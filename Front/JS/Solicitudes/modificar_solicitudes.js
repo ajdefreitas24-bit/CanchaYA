@@ -3,7 +3,7 @@
  * En el detalle de una solicitud pendiente, el administrador la aprueba o la
  * rechaza. Para rechazar debe escribir el motivo. Al aprobarla, la cuenta del
  * dueño ya puede iniciar sesión y agregar canchas.
- * Habla con POST /api/admin/solicitudes/:id/decision.
+ * Habla con la API (POST /api) con la acción «decidirSolicitudDeComplejo».
  */
 class ModificarSolicitudVista {
   constructor(pagina) {
@@ -39,7 +39,8 @@ class ModificarSolicitudVista {
     e.botonAprobar.disabled = true;
     e.botonRechazar.disabled = true;
     try {
-      const respuesta = await this.api.enviar(`/api/admin/solicitudes/${encodeURIComponent(this.solicitud.id)}/decision`, {
+      const respuesta = await this.api.llamar("decidirSolicitudDeComplejo", {
+        id: this.solicitud.id,
         estado,
         motivo: e.motivo.value
       });

@@ -1,15 +1,11 @@
-const db = require("../../Datos/Reservas/conexion");
+const { LogicaBase } = require("../Pantalla_principal/logica_base");
 
 /**
  * Historia «Cancelar reserva» (épica Reservas).
  * El jugador ve sus reservas confirmadas y puede cancelar una. No hay reembolso;
  * las horas vuelven a quedar libres y el complejo recibe el aviso.
  */
-class CancelarReserva {
-  constructor(database = db) {
-    this.db = database;
-  }
-
+class CancelarReserva extends LogicaBase {
   /** Reservas confirmadas y no canceladas del jugador. */
   listarReservaciones(jugadorId) {
     return this.db.prepare(`
@@ -65,24 +61,22 @@ class CancelarReserva {
     }
   }
 
-  registrarRutas(servidor) {
-    const { app } = servidor;
+  // Devuelve las reservas confirmadas no canceladas del jugador actual.
+  // Acción «listarReservasDelJugador» de la API (POST /api, ver Back/API/api.js).
+  atenderListarReservaciones(req, res) {
+    res.json({ reservaciones: this.listarReservaciones(req.usuario.id) });
+  }
 
-    // Devuelve las reservas confirmadas no canceladas del jugador actual.
-    app.get("/api/jugador/reservaciones", servidor.requerirJugador, (req, res) => {
-      res.json({ reservaciones: this.listarReservaciones(req.usuario.id) });
-    });
-
-    // Cancela una reserva propia confirmada, libera sus horas y avisa al complejo.
-    app.post("/api/jugador/reservaciones/:id/cancelar", servidor.requerirJugador, (req, res) => {
-      const error = this.cancelar(req.params.id, req.usuario.id);
-      if (error) {
-        return res.status(409).json({ error });
-      }
-      res.json({
-        estado: "cancelada",
-        mensaje: "La reservación fue cancelada. El horario ya está disponible nuevamente; no se realizan reembolsos."
-      });
+  // Cancela una reserva propia confirmada, libera sus horas y avisa al complejo.
+  // Acción «cancelarReserva» de la API (POST /api, ver Back/API/api.js).
+  atenderCancelar(req, res) {
+    const error = this.cancelar(req.body.id, req.usuario.id);
+    if (error) {
+      return res.status(409).json({ error });
+    }
+    res.json({
+      estado: "cancelada",
+      mensaje: "La reservación fue cancelada. El horario ya está disponible nuevamente; no se realizan reembolsos."
     });
   }
 }

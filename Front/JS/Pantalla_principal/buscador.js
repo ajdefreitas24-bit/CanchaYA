@@ -32,7 +32,7 @@ class BuscadorDeCanchas extends Vista {
   /** Mientras el jugador está conectado, se actualiza el número de canchas por deporte. */
   async actualizar(usuario) {
     if (usuario?.tipo !== "jugador") return;
-    this.mostrarCatalogo(await this.api.consultar("/api/deportes"));
+    this.mostrarCatalogo(await this.api.llamar("listarDeportes"));
   }
 
   mostrarCatalogo(catalogo) {
@@ -119,7 +119,7 @@ class BuscadorDeCanchas extends Vista {
     this.renderizarDeportes();
     await this.mostrarResultados(
       `Canchas de ${deporte.nombre}`,
-      () => this.api.consultar(`/api/canchas?deporte=${encodeURIComponent(deporte.id)}`),
+      () => this.api.llamar("buscarCanchasPorDeporte", { deporte: deporte.id }),
       `Todavía no hay canchas registradas para ${deporte.nombre}.`
     );
   }

@@ -118,7 +118,7 @@ class CanchaYAApp {
       datos.tipo = "jugador";
     }
     try {
-      const resultado = await this.api.enviar(`/api/auth/${this.modoRegistro ? "register" : "login"}`, datos);
+      const resultado = await this.api.llamar(this.modoRegistro ? "registrarUsuario" : "iniciarSesion", datos);
       this.api.guardarToken(resultado.token);
       e.formulario.reset();
       this.cambiarModoAuth(false);
@@ -176,9 +176,9 @@ class CanchaYAApp {
   async iniciar() {
     try {
       const [catalogo, usuario, { ubicaciones }] = await Promise.all([
-        this.api.consultar("/api/deportes"),
+        this.api.llamar("listarDeportes"),
         this.api.usuarioActual(),
-        this.api.consultar("/api/ubicaciones")
+        this.api.llamar("listarUbicaciones")
       ]);
       for (const vista of this.vistas) vista.prepararCatalogo({ ...catalogo, ubicaciones });
 

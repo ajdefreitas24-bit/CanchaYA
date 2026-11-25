@@ -20,7 +20,7 @@ class PanelComplejoVista extends Vista {
 
   async actualizar(usuario) {
     if (usuario?.tipo !== "complejo") return;
-    const { canchas, horarios } = await this.api.consultar("/api/complejo/horarios");
+    const { canchas, horarios } = await this.api.llamar("listarHorariosDelComplejo");
     this.renderizarHorarios(canchas, horarios);
   }
 

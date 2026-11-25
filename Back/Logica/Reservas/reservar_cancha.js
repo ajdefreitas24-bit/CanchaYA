@@ -1,11 +1,6 @@
-const db = require("../../Datos/Reservas/conexion");
-const {
-  bloquearHorarios,
-  liberarBloqueo,
-  limpiarBloqueosVencidos,
-  renovarBloqueo
-} = require("../Horarios/bloquear_horario");
-const { validarReserva } = require("./validar_reservas");
+const { LogicaBase } = require("../Pantalla_principal/logica_base");
+const { bloqueoDeHorarios } = require("../Horarios/bloquear_horario");
+const { validadorDeReserva } = require("./validar_reservas");
 const { datosAdministrador, tasaBolivaresPorDolar } = require("../../Datos/Pagos/configuracion");
 
 /**
@@ -13,15 +8,11 @@ const { datosAdministrador, tasaBolivaresPorDolar } = require("../../Datos/Pagos
  * Coordina validación, lectura y cambios de estado del flujo de reserva:
  * apartar las horas, mantener el apartado, liberarlo y validar los datos del jugador.
  */
-class ReservationService {
+class ReservarCancha extends LogicaBase {
   /** Recibe una conexión SQLite, permitiendo sustituirla durante pruebas. */
-  constructor(database = db) {
-    this.db = database;
-  }
-
   /** Lee una reserva y reconstruye los campos JSON guardados en SQLite. */
   obtenerReserva(id) {
-    limpiarBloqueosVencidos();
+    bloqueoDeHorarios.limpiarBloqueosVencidos();
     const fila = this.db.prepare("SELECT * FROM reservas WHERE id = ?").get(id);
     if (!fila) return null;
     return {
@@ -42,7 +33,7 @@ class ReservationService {
       return { encontrada: false };
     }
 
-    const resultado = validarReserva(datos, reserva.cancha);
+    const resultado = validadorDeReserva.validar(datos, reserva.cancha);
     if (!resultado.valido) {
       return { encontrada: true, valido: false, errores: resultado.errores };
     }
@@ -54,7 +45,7 @@ class ReservationService {
       WHERE id = ? AND estado = 'formulario' AND vence_en > ?
     `).run(jugadorJson, id, Date.now());
     if (Number(actualizado.changes) !== 1) {
-      liberarBloqueo(id);
+      bloqueoDeHorarios.liberarBloqueo(id);
       return { encontrada: false };
     }
 
@@ -75,12 +66,12 @@ class ReservationService {
 
   /** Libera un bloqueo de formulario cuando el jugador abandona el flujo. */
   liberarReserva(id) {
-    return liberarBloqueo(id);
+    return bloqueoDeHorarios.liberarBloqueo(id);
   }
 
   /** Renueva la vigencia del bloqueo mientras el formulario continúa abierto. */
   extenderReserva(id) {
-    return renovarBloqueo(id);
+    return bloqueoDeHorarios.renovarBloqueo(id);
   }
 
   /** Comprueba que una reserva temporal está asociada al jugador autenticado. */
@@ -89,123 +80,117 @@ class ReservationService {
   }
 
   /** Rutas de la historia: apartar, consultar, renovar, liberar y validar la reserva. */
-  registrarRutas(servidor) {
-    const { app } = servidor;
+  // Aparta atómicamente todos los horarios seleccionados mientras se completa el formulario.
+  // Acción «bloquearHorarios» de la API (POST /api, ver Back/API/api.js).
+  atenderBloquear(req, res) {
+    const servidor = this.servidor;
+    const { canchaId, fecha, horarios } = req.body || {};
+    const cancha = servidor.buscarCancha(canchaId);
+    const fechaValida = servidor.parsearFecha(fecha);
+    if (!cancha || !fechaValida || !Array.isArray(horarios) || horarios.length === 0
+      || horarios.length > 15 || !horarios.every((hora) => typeof hora === "string")
+      || new Set(horarios).size !== horarios.length) {
+      return res.status(400).json({ error: "Selecciona una cancha, fecha y horarios válidos." });
+    }
 
-    // Aparta atómicamente todos los horarios seleccionados mientras se completa el formulario.
-    app.post("/api/reservas/bloquear", servidor.requerirJugador, (req, res) => {
-      const { canchaId, fecha, horarios } = req.body || {};
-      const cancha = servidor.buscarCancha(canchaId);
-      const fechaValida = servidor.parsearFecha(fecha);
-      if (!cancha || !fechaValida || !Array.isArray(horarios) || horarios.length === 0
-        || horarios.length > 15 || !horarios.every((hora) => typeof hora === "string")
-        || new Set(horarios).size !== horarios.length) {
-        return res.status(400).json({ error: "Selecciona una cancha, fecha y horarios válidos." });
-      }
+    const diferenciaDias = servidor.diasDesdeHoy(fechaValida);
+    if (diferenciaDias < 0 || diferenciaDias > 30) {
+      return res.status(400).json({ error: "La fecha debe estar entre hoy y los próximos 30 días." });
+    }
 
-      const diferenciaDias = servidor.diasDesdeHoy(fechaValida);
-      if (diferenciaDias < 0 || diferenciaDias > 30) {
-        return res.status(400).json({ error: "La fecha debe estar entre hoy y los próximos 30 días." });
-      }
+    // Solo se pueden apartar horas que el encargado registró con «Agregar horario».
+    const permitidos = new Set(servidor.api.verHorarios.horariosDisponibles(fecha, cancha).map((horario) => horario.inicio));
+    if (!horarios.every((hora) => permitidos.has(hora))) {
+      return res.status(400).json({ error: "La cancha no está disponible en uno o más horarios elegidos." });
+    }
 
-      // Solo se pueden apartar horas que el encargado registró con «Agregar horario».
-      const permitidos = new Set(servidor.verHorarios.horariosDisponibles(fecha, cancha).map((horario) => horario.inicio));
-      if (!horarios.every((hora) => permitidos.has(hora))) {
-        return res.status(400).json({ error: "La cancha no está disponible en uno o más horarios elegidos." });
-      }
-
-      const resultado = bloquearHorarios({
-        cancha,
-        fecha,
-        horarios,
-        jugadorId: req.usuario.id,
-        complejoId: cancha.complejoId
-      });
-      if (resultado.bloqueado) {
-        return res.status(409).json({
-          codigo: "HORARIO_BLOQUEADO",
-          error: "Error al reservar, este horario está siendo reservado por otro usuario"
-        });
-      }
-
-      res.status(201).json({
-        reservaId: resultado.id,
-        venceEn: resultado.venceEn,
-        cancha,
-        fecha,
-        horarios
-      });
+    const resultado = bloqueoDeHorarios.bloquearHorarios({
+      cancha,
+      fecha,
+      horarios,
+      jugadorId: req.usuario.id,
+      complejoId: cancha.complejoId
     });
-
-    // Entrega los datos de una reserva temporal solo a su jugador propietario.
-    app.get("/api/reservas/:id", servidor.requerirJugador, (req, res) => {
-      const reserva = this.obtenerReserva(req.params.id);
-      if (!reserva || reserva.jugador_id !== req.usuario.id || reserva.estado !== "formulario") {
-        return res.status(404).json({ error: "El bloqueo de esta reserva venció o ya no está disponible." });
-      }
-      res.json({
-        cancha: reserva.cancha,
-        fecha: reserva.fecha,
-        horarios: reserva.horarios
+    if (resultado.bloqueado) {
+      return res.status(409).json({
+        codigo: "HORARIO_BLOQUEADO",
+        error: "Error al reservar, este horario está siendo reservado por otro usuario"
       });
+    }
+
+    res.status(201).json({
+      reservaId: resultado.id,
+      venceEn: resultado.venceEn,
+      cancha,
+      fecha,
+      horarios
     });
+  }
 
-    // Renueva la expiración mientras el formulario de datos sigue abierto.
-    app.post("/api/reservas/:id/latido", servidor.requerirJugador, (req, res) => {
-      if (!this.perteneceAJugador(req.params.id, req.usuario.id)) {
-        return res.status(404).json({ error: "No se encontró el bloqueo de esta reserva." });
-      }
-      const venceEn = this.extenderReserva(req.params.id);
-      if (!venceEn) {
-        return res.status(404).json({ error: "El bloqueo de esta reserva venció." });
-      }
-      res.json({ venceEn });
+  // Entrega los datos de una reserva temporal solo a su jugador propietario.
+  // Acción «verReserva» de la API (POST /api, ver Back/API/api.js).
+  atenderVerReserva(req, res) {
+    const reserva = this.obtenerReserva(req.body.id);
+    if (!reserva || reserva.jugador_id !== req.usuario.id || reserva.estado !== "formulario") {
+      return res.status(404).json({ error: "El bloqueo de esta reserva venció o ya no está disponible." });
+    }
+    res.json({
+      cancha: reserva.cancha,
+      fecha: reserva.fecha,
+      horarios: reserva.horarios
     });
+  }
 
-    // Libera el bloqueo provisional al cancelar o abandonar el formulario.
-    app.post("/api/reservas/:id/liberar", servidor.requerirJugador, (req, res) => {
-      if (!this.perteneceAJugador(req.params.id, req.usuario.id)) {
-        return res.status(404).json({ error: "No se encontró el bloqueo de esta reserva." });
-      }
-      this.liberarReserva(req.params.id);
-      res.status(204).end();
-    });
+  // Renueva la expiración mientras el formulario de datos sigue abierto.
+  // Acción «renovarBloqueo» de la API (POST /api, ver Back/API/api.js).
+  atenderLatido(req, res) {
+    if (!this.perteneceAJugador(req.body.id, req.usuario.id)) {
+      return res.status(404).json({ error: "No se encontró el bloqueo de esta reserva." });
+    }
+    const venceEn = this.extenderReserva(req.body.id);
+    if (!venceEn) {
+      return res.status(404).json({ error: "El bloqueo de esta reserva venció." });
+    }
+    res.json({ venceEn });
+  }
 
-    // Valida los datos personales y transforma el bloqueo temporal en pago pendiente.
-    app.post("/api/reservas/:id/validar", servidor.requerirJugador, (req, res) => {
-      if (!this.perteneceAJugador(req.params.id, req.usuario.id)) {
-        return res.status(404).json({ error: "No se encontró esta reserva." });
-      }
-      const resultado = this.validarDatosReserva(req.params.id, req.body || {});
-      if (!resultado.encontrada) {
-        return res.status(409).json({ error: "El bloqueo venció. Selecciona nuevamente tus horarios." });
-      }
-      if (!resultado.valido) {
-        return res.status(422).json({
-          error: "Revisa los campos indicados. El formulario se vació para que puedas corregirlos.",
-          errores: resultado.errores
-        });
-      }
+  // Libera el bloqueo provisional al cancelar o abandonar el formulario.
+  // Acción «liberarReserva» de la API (POST /api, ver Back/API/api.js).
+  atenderLiberar(req, res) {
+    if (!this.perteneceAJugador(req.body.id, req.usuario.id)) {
+      return res.status(404).json({ error: "No se encontró el bloqueo de esta reserva." });
+    }
+    this.liberarReserva(req.body.id);
+    res.status(204).end();
+  }
 
-      res.json({
-        reservaId: resultado.reserva.id,
-        cancha: resultado.reserva.cancha,
-        fecha: resultado.reserva.fecha,
-        horarios: resultado.reserva.horarios,
-        pago: resultado.pago
+  // Valida los datos personales y transforma el bloqueo temporal en pago pendiente.
+  // Acción «validarReserva» de la API (POST /api, ver Back/API/api.js).
+  atenderValidar(req, res) {
+    if (!this.perteneceAJugador(req.body.id, req.usuario.id)) {
+      return res.status(404).json({ error: "No se encontró esta reserva." });
+    }
+    const resultado = this.validarDatosReserva(req.body.id, req.body || {});
+    if (!resultado.encontrada) {
+      return res.status(409).json({ error: "El bloqueo venció. Selecciona nuevamente tus horarios." });
+    }
+    if (!resultado.valido) {
+      return res.status(422).json({
+        error: "Revisa los campos indicados. El formulario se vació para que puedas corregirlos.",
+        errores: resultado.errores
       });
+    }
+
+    res.json({
+      reservaId: resultado.reserva.id,
+      cancha: resultado.reserva.cancha,
+      fecha: resultado.reserva.fecha,
+      horarios: resultado.reserva.horarios,
+      pago: resultado.pago
     });
   }
 }
 
-const reservationService = new ReservationService();
+const reservarCancha = new ReservarCancha();
 
-// Wrappers ligados mantienen las funciones públicas utilizadas por las rutas.
-module.exports = {
-  ReservationService,
-  reservationService,
-  extenderReserva: reservationService.extenderReserva.bind(reservationService),
-  liberarReserva: reservationService.liberarReserva.bind(reservationService),
-  obtenerReserva: reservationService.obtenerReserva.bind(reservationService),
-  validarDatosReserva: reservationService.validarDatosReserva.bind(reservationService)
-};
+module.exports = { ReservarCancha, reservarCancha };

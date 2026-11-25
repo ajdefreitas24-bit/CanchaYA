@@ -13,7 +13,8 @@
  *   4. El servidor verifica la superposición. [Se superpone] -> mostrar el horario con el que choca -> corregir.
  *   5. El servidor registra el horario -> «Horario registrado con éxito» -> OK -> vuelve al panel.
  *
- * Habla con GET y POST /api/complejo/horarios (Back/Logica/Horarios/agregar_horario.js).
+ * Habla con la API (POST /api) con las acciones «listarHorariosDelComplejo» y «agregarHorario»,
+ * que atiende Back/Logica/Horarios/agregar_horario.js.
  */
 class AgregarHorarioPagina extends Pagina {
   /** Las horas van en punto, de 07:00 a 22:00 (igual que en el servidor). */
@@ -43,7 +44,7 @@ class AgregarHorarioPagina extends Pagina {
   async iniciar() {
     if (!(await this.exigirSesion("complejo"))) return;
     try {
-      const { canchas } = await this.api.consultar("/api/complejo/horarios");
+      const { canchas } = await this.api.llamar("listarHorariosDelComplejo");
       this.listaDeCanchas = canchas;
     } catch (error) {
       this.mostrarTexto(this.elementos.cargando, error.message);
@@ -95,7 +96,7 @@ class AgregarHorarioPagina extends Pagina {
     this.mostrarTexto(e.error);
     e.botonGuardar.disabled = true;
     try {
-      const respuesta = await this.api.enviar("/api/complejo/horarios", {
+      const respuesta = await this.api.llamar("agregarHorario", {
         canchaId: e.cancha.value,
         fecha: e.fecha.value,
         horaInicio: e.horaInicio.value,

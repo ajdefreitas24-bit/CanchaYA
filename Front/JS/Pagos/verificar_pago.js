@@ -4,14 +4,14 @@
  *  - Complejo: «Ver notificaciones» (pagos por revisar y cancelaciones),
  *    detalle con la imagen de la referencia y «Ver reservas».
  *  - Jugador: «Notificaciones» con el resultado de cada reserva.
- * Habla con /api/complejo/solicitudes, /api/complejo/reservaciones y
- * /api/jugador/notificaciones.
+ * Habla con la API (POST /api) con las acciones «listarSolicitudesDeReserva»,
+ * «verSolicitudDeReserva», «verReferenciaPago», «decidirReserva»,
+ * «listarReservasDelComplejo» y «listarNotificaciones».
  */
 class VerificarPagoVista extends Vista {
   constructor(app) {
     super(app);
     this.solicitudActual = null;
-    this.urlReferencia = null;
     this.elementos = {
       // Complejo
       botonSolicitudes: this.$("#open-requests"),
@@ -73,7 +73,7 @@ class VerificarPagoVista extends Vista {
   // ----- Complejo: pagos por revisar y cancelaciones -----
 
   async actualizarSolicitudes() {
-    const { solicitudes = [], cancelaciones = [] } = await this.api.consultar("/api/complejo/solicitudes");
+    const { solicitudes = [], cancelaciones = [] } = await this.api.llamar("listarSolicitudesDeReserva");
     const total = solicitudes.length + cancelaciones.length;
     this.app.actualizarContador(this.elementos.contadorSolicitudes, total);
     this.mostrarEstado(total
@@ -108,11 +108,10 @@ class VerificarPagoVista extends Vista {
       : '<p class="request-empty">No tienes notificaciones.</p>';
   }
 
+  /** Quita la imagen de la referencia anterior antes de mostrar otra solicitud. */
   liberarImagen() {
-    if (this.urlReferencia) {
-      URL.revokeObjectURL(this.urlReferencia);
-      this.urlReferencia = null;
-    }
+    const vistaPrevia = this.$("#reference-preview");
+    if (vistaPrevia) vistaPrevia.removeAttribute("src");
   }
 
   /** Muestra los datos del jugador y la imagen de la referencia de pago. */
@@ -124,7 +123,7 @@ class VerificarPagoVista extends Vista {
     this.liberarImagen();
     this.solicitudActual = id;
     try {
-      const solicitud = await this.api.consultar(`/api/complejo/solicitudes/${encodeURIComponent(id)}`);
+      const solicitud = await this.api.llamar("verSolicitudDeReserva", { id });
       const dato = (etiqueta, valor) => `<p><strong>${etiqueta}:</strong> ${Formato.escaparHTML(valor)}</p>`;
       this.elementos.contenidoDetalle.innerHTML = `
         <div class="request-info">
@@ -147,21 +146,21 @@ class VerificarPagoVista extends Vista {
       `;
       this.elementos.solicitudes.hidden = true;
       this.elementos.detalle.hidden = false;
-      await this.mostrarImagenReferencia(id, solicitud.referenciaUrl);
+      await this.mostrarImagenReferencia(id);
     } catch (error) {
       this.mostrarEstado(error.message);
       await this.actualizarSolicitudes();
     }
   }
 
-  async mostrarImagenReferencia(id, url) {
+  async mostrarImagenReferencia(id) {
     const estado = this.$("#reference-loading");
     try {
-      const imagen = await this.api.obtenerImagen(url);
+      // La imagen llega dentro del JSON como data URL (acción «verReferenciaPago»).
+      const { imagen } = await this.api.llamar("verReferenciaPago", { id });
       if (this.solicitudActual !== id) return; // el complejo ya abrió otra solicitud
-      this.urlReferencia = URL.createObjectURL(imagen);
       const vistaPrevia = this.$("#reference-preview");
-      vistaPrevia.src = this.urlReferencia;
+      vistaPrevia.src = imagen;
       vistaPrevia.hidden = false;
       estado.hidden = true;
     } catch (error) {
@@ -193,7 +192,7 @@ class VerificarPagoVista extends Vista {
     this.elementos.botonDenegar.disabled = true;
     this.elementos.botonConfirmar.disabled = true;
     try {
-      const resultado = await this.api.enviar(`/api/complejo/solicitudes/${encodeURIComponent(this.solicitudActual)}/decision`, { decision, motivo });
+      const resultado = await this.api.llamar("decidirReserva", { id: this.solicitudActual, decision, motivo });
       await this.volverALaLista();
       this.mostrarEstado(resultado.mensaje);
       await this.actualizarReservasComplejo();
@@ -213,7 +212,7 @@ class VerificarPagoVista extends Vista {
   // ----- Complejo: reservas confirmadas -----
 
   async actualizarReservasComplejo() {
-    const { reservaciones } = await this.api.consultar("/api/complejo/reservaciones");
+    const { reservaciones } = await this.api.llamar("listarReservasDelComplejo");
     this.app.actualizarContador(this.elementos.contadorReservas, reservaciones.length);
     this.elementos.listaReservas.innerHTML = reservaciones.length
       ? reservaciones.map((reserva) => `
@@ -236,7 +235,7 @@ class VerificarPagoVista extends Vista {
   }
 
   async actualizarNotificacionesJugador() {
-    const { notificaciones } = await this.api.consultar("/api/jugador/notificaciones");
+    const { notificaciones } = await this.api.llamar("listarNotificaciones");
     this.app.actualizarContador(this.elementos.contadorNotificaciones, notificaciones.length);
     if (!this.elementos.notificaciones.hidden) this.renderizarNotificacionesJugador(notificaciones);
   }

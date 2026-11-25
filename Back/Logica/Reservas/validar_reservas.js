@@ -1,5 +1,5 @@
 /** Valida y normaliza la información personal antes de aceptar una reserva. */
-class ReservationValidator {
+class ValidadorDeReserva {
   /**
    * Revisa nombre, cédula, correo, teléfono y cantidad de jugadores contra
    * la capacidad de la cancha; devuelve errores por campo sin persistir datos.
@@ -42,10 +42,6 @@ class ReservationValidator {
   }
 }
 
-const reservationValidator = new ReservationValidator();
+const validadorDeReserva = new ValidadorDeReserva();
 
-// El wrapper permite usar el validador sin exponer estado global mutable.
-module.exports = {
-  ReservationValidator,
-  validarReserva: reservationValidator.validar.bind(reservationValidator)
-};
+module.exports = { ValidadorDeReserva, validadorDeReserva };

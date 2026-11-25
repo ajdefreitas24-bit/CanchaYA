@@ -4,6 +4,8 @@ const os = require("node:os");
 const path = require("node:path");
 const { once } = require("node:events");
 const { after, before, test } = require("node:test");
+// Las pruebas hablan con la API única (POST /api); ver Back/API/pruebas_api.js.
+require("../../API/pruebas_api").usarApiUnica();
 
 // Dos pruebas por cada deporte permitido (fútbol, basket, pádel, béisbol y tenis), con una base temporal:
 //   1) un complejo que ofrece ese deporte se registra, el administrador lo aprueba y agrega su cancha;

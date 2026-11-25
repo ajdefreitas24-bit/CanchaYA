@@ -1,7 +1,7 @@
 const path = require("node:path");
 const fs = require("node:fs/promises");
 const crypto = require("node:crypto");
-const db = require("../../Datos/Reservas/conexion");
+const { LogicaBase } = require("../Pantalla_principal/logica_base");
 const { datosAdministrador, tasaBolivaresPorDolar } = require("../../Datos/Pagos/configuracion");
 
 /**
@@ -9,12 +9,8 @@ const { datosAdministrador, tasaBolivaresPorDolar } = require("../../Datos/Pagos
  * Calcula el adelanto (25 % del total, en bolívares) y registra la imagen de la
  * referencia de pago que envía el jugador. CanchaYA no cobra en línea.
  */
-class PaymentService {
+class PagarAdelanto extends LogicaBase {
   /** Acepta una base de datos reemplazable para aislar las pruebas. */
-  constructor(database = db) {
-    this.db = database;
-  }
-
   /** Calcula total y anticipo si la reserva sigue en una etapa que permite pagar. */
   obtenerPago(id) {
     const reserva = this.db.prepare("SELECT * FROM reservas WHERE id = ?").get(id);
@@ -73,76 +69,69 @@ class PaymentService {
   }
 
   /** Rutas de la historia: consultar el adelanto y enviar la referencia. */
-  registrarRutas(servidor) {
-    const { app } = servidor;
+  // Devuelve monto, datos de transferencia y cancha para el dueño de la reserva.
+  // Acción «verPago» de la API (POST /api, ver Back/API/api.js).
+  atenderVerPago(req, res) {
+    const resultado = this.obtenerPago(req.body.id);
+    if (!resultado || resultado.reserva.jugador_id !== req.usuario.id) {
+      return res.status(404).json({ error: "No hay un pago pendiente asociado a esta reserva." });
+    }
+    if (resultado.reserva.estado === "confirmacion_pendiente") {
+      return res.status(409).json({ error: "Ya recibimos la referencia de pago de esta reserva." });
+    }
 
-    // Devuelve monto, datos de transferencia y cancha para el dueño de la reserva.
-    app.get("/api/pagos/:id", servidor.requerirJugador, (req, res) => {
-      const resultado = this.obtenerPago(req.params.id);
-      if (!resultado || resultado.reserva.jugador_id !== req.usuario.id) {
-        return res.status(404).json({ error: "No hay un pago pendiente asociado a esta reserva." });
-      }
-      if (resultado.reserva.estado === "confirmacion_pendiente") {
-        return res.status(409).json({ error: "Ya recibimos la referencia de pago de esta reserva." });
-      }
-
-      res.json({
-        reservaId: resultado.reserva.id,
-        pago: resultado.pago,
-        administrador: datosAdministrador,
-        cancha: JSON.parse(resultado.reserva.cancha_json),
-        fecha: resultado.reserva.fecha,
-        horarios: JSON.parse(resultado.reserva.horarios_json)
-      });
+    res.json({
+      reservaId: resultado.reserva.id,
+      pago: resultado.pago,
+      administrador: datosAdministrador,
+      cancha: JSON.parse(resultado.reserva.cancha_json),
+      fecha: resultado.reserva.fecha,
+      horarios: JSON.parse(resultado.reserva.horarios_json)
     });
+  }
 
-    // Verifica la imagen, guarda archivo y estado pendiente y compensa si falla una etapa.
-    app.post("/api/pagos/:id/referencia", servidor.requerirJugador, async (req, res, next) => {
-      const resultado = this.obtenerPago(req.params.id);
-      if (!resultado || resultado.reserva.jugador_id !== req.usuario.id || resultado.reserva.estado !== "pago_pendiente") {
-        return res.status(409).json({ error: "No se puede adjuntar una referencia a esta reserva." });
+  // Verifica la imagen, guarda archivo y estado pendiente y compensa si falla una etapa.
+  // Acción «enviarReferenciaPago» de la API (POST /api, ver Back/API/api.js).
+  async atenderEnviarReferencia(req, res, next) {
+    const servidor = this.servidor;
+    const resultado = this.obtenerPago(req.body.id);
+    if (!resultado || resultado.reserva.jugador_id !== req.usuario.id || resultado.reserva.estado !== "pago_pendiente") {
+      return res.status(409).json({ error: "No se puede adjuntar una referencia a esta reserva." });
+    }
+
+    const imagen = servidor.obtenerExtensionImagen(req.body?.imagen);
+    if (!imagen) {
+      return res.status(400).json({ error: "Adjunta una imagen PNG, JPG o WEBP de máximo 5 MB." });
+    }
+
+    const nombreOriginal = typeof req.body.nombreArchivo === "string"
+      ? path.basename(req.body.nombreArchivo).slice(0, 120)
+      : "";
+    const nombreArchivo = nombreOriginal || `referencia.${imagen.extension}`;
+    const directorio = this.directorioReferencias();
+    const rutaImagen = path.join(directorio, `${crypto.randomUUID()}.${imagen.extension}`);
+    const rutaRelativa = path.relative(path.resolve(__dirname, "../../Datos/Pagos"), rutaImagen);
+    await fs.mkdir(directorio, { recursive: true });
+
+    try {
+      await fs.writeFile(rutaImagen, imagen.contenido, { flag: "wx" });
+      const guardado = this.guardarReferencia(req.body.id, rutaRelativa, nombreArchivo, resultado.pago.anticipoBs);
+      if (!guardado) {
+        await fs.unlink(rutaImagen);
+        return res.status(409).json({ error: "La reserva ya no está esperando el pago." });
       }
-
-      const imagen = servidor.obtenerExtensionImagen(req.body?.imagen);
-      if (!imagen) {
-        return res.status(400).json({ error: "Adjunta una imagen PNG, JPG o WEBP de máximo 5 MB." });
-      }
-
-      const nombreOriginal = typeof req.body.nombreArchivo === "string"
-        ? path.basename(req.body.nombreArchivo).slice(0, 120)
-        : "";
-      const nombreArchivo = nombreOriginal || `referencia.${imagen.extension}`;
-      const directorio = this.directorioReferencias();
-      const rutaImagen = path.join(directorio, `${crypto.randomUUID()}.${imagen.extension}`);
-      const rutaRelativa = path.relative(path.resolve(__dirname, "../../Datos/Pagos"), rutaImagen);
-      await fs.mkdir(directorio, { recursive: true });
-
+      res.status(201).json({ estado: "confirmacion_pendiente" });
+    } catch (error) {
       try {
-        await fs.writeFile(rutaImagen, imagen.contenido, { flag: "wx" });
-        const guardado = this.guardarReferencia(req.params.id, rutaRelativa, nombreArchivo, resultado.pago.anticipoBs);
-        if (!guardado) {
-          await fs.unlink(rutaImagen);
-          return res.status(409).json({ error: "La reserva ya no está esperando el pago." });
-        }
-        res.status(201).json({ estado: "confirmacion_pendiente" });
-      } catch (error) {
-        try {
-          await fs.unlink(rutaImagen);
-        } catch (limpiezaError) {
-          if (limpiezaError.code !== "ENOENT") throw limpiezaError;
-        }
-        next(error);
+        await fs.unlink(rutaImagen);
+      } catch (limpiezaError) {
+        if (limpiezaError.code !== "ENOENT") throw limpiezaError;
       }
-    });
+      next(error);
+    }
   }
 }
 
-const paymentService = new PaymentService();
+const pagarAdelanto = new PagarAdelanto();
 
-// Wrappers compatibles con las rutas HTTP existentes.
-module.exports = {
-  PaymentService,
-  paymentService,
-  guardarReferencia: paymentService.guardarReferencia.bind(paymentService),
-  obtenerPago: paymentService.obtenerPago.bind(paymentService)
-};
+module.exports = { PagarAdelanto, pagarAdelanto };

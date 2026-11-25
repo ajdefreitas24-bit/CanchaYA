@@ -42,7 +42,8 @@ y vuelve a ejecutar `npm start`.
 
 ## Historias y archivos
 
-Cada historia tiene su clase en el Back (con sus rutas) y su clase en el Front.
+Cada historia tiene su clase en el Back (con sus métodos `atender...`) y su clase en el Front.
+Toda la comunicación entre Front y Back pasa por **una sola API**: `POST /api` (ver abajo).
 
 | Historia | Back (Back/Logica/…) | Front (Front/JS/… y Front/HTML/…) |
 |---|---|---|
@@ -61,14 +62,26 @@ Las tablas de cada parte están en `Back/Datos/<Parte>/*.sql`.
 
 ## Organización del código
 
+**Una sola API: `POST /api`**
+
+- El Front siempre llama a la misma dirección, `POST /api`, con un JSON
+  `{ "accion": "agregarHorario", "datos": { ... } }`. Lo hace la clase `ApiCliente`
+  (`Front/JS/Pantalla_principal/api_cliente.js`) con `api.llamar(accion, datos)`.
+- `Back/API/api.js`: clase `ApiCanchaYA`. Tiene la **tabla de acciones** (qué acción
+  existe, quién puede usarla y qué clase de `Back/Logica` la atiende) y la única
+  ruta `POST /api`, que revisa el permiso y le pasa los datos al método
+  `atender...` de la historia. La API no tiene reglas de negocio: solo reparte.
+
 **Back**
 
-- `Back/Logica/Pantalla_principal/index.js`: clase `CanchaYAHttpServer`. Configura
-  Express, guarda la lista de historias y llama a `registrarRutas(servidor)` de
-  cada una (todas tienen ese método: polimorfismo). También tiene las ayudas
-  comunes: fechas, sesión (`requerirJugador`, `requerirComplejo`,
-  `requerirAdministrador`) y `buscarCancha`.
-- `Back/Logica/Usuarios/autenticacion.js`: clase `AuthenticationService`. Crear
+- `Back/Logica/Pantalla_principal/index.js`: clase `ServidorCanchaYA`. Configura
+  Express, sirve el Front, monta la API y tiene las ayudas comunes: fechas, sesión
+  (`requerirJugador`, `requerirComplejo`, `requerirAdministrador`) y `buscarCancha`.
+- `Back/Logica/Pantalla_principal/logica_base.js`: clase `LogicaBase`, padre de todas
+  las clases de lógica (herencia). Guarda la base de datos y el servidor (`conectar`).
+- `Back/Logica/Canchas/catalogo_canchas.js`: clase `CatalogoDeCanchas`. Datos comunes:
+  deportes, sectores de Caracas, búsqueda por deporte y una cancha.
+- `Back/Logica/Usuarios/autenticacion.js`: clase `Autenticacion`. Crear
   cuenta de jugador, iniciar y cerrar sesión, contraseñas con hash (scrypt) y la
   cuenta del administrador. Un complejo pendiente o rechazado no puede entrar.
 - `Back/Datos/Reservas/conexion.js`: abre la base SQLite y crea las tablas.
@@ -76,7 +89,7 @@ Las tablas de cada parte están en `Back/Datos/<Parte>/*.sql`.
 **Front**
 
 - `Front/JS/Pantalla_principal/`: clases comunes.
-  - `ApiCliente`: habla con el servidor (token de la sesión y errores).
+  - `ApiCliente`: habla con el servidor por `POST /api` (acción, token de la sesión y errores).
   - `Formato`: fechas, bolívares y `escaparHTML`.
   - `VentanaMensaje`: los mensajes con botón «OK» o «Aceptar».
   - `Pagina`: clase padre de cada página con su propio HTML.

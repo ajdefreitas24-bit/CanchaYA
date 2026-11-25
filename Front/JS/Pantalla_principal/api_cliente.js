@@ -1,7 +1,11 @@
 /**
- * Se comunica con el servidor (la API de CanchaYA). Todas las páginas usan un
- * objeto de esta clase, así el token de la sesión y el manejo de errores se
- * escriben una sola vez. El token se guarda por pestaña (sessionStorage).
+ * Se comunica con el servidor a través de la API de CanchaYA, que tiene UNA SOLA
+ * dirección: POST /api. Cada pedido dice qué acción quiere y con qué datos:
+ *     api.llamar("agregarHorario", { canchaId, fecha, horaInicio, horaFin })
+ *     -> POST /api  { "accion": "agregarHorario", "datos": { ... } }
+ * La lista de acciones está en Back/API/api.js. Todas las páginas usan un objeto
+ * de esta clase, así el token de la sesión y el manejo de errores se escriben una
+ * sola vez. El token se guarda por pestaña (sessionStorage).
  */
 class ApiCliente {
   static CLAVE_TOKEN = "canchaya.session";
@@ -30,58 +34,48 @@ class ApiCliente {
     return headers;
   }
 
+  /** La única dirección del servidor con la que habla el Front. */
+  static DIRECCION = "/api";
+
+  /** Cuerpo del pedido: la acción y sus datos, en JSON. */
+  pedido(accion, datos = {}) {
+    return {
+      method: "POST",
+      headers: this.cabeceras({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ accion, datos })
+    };
+  }
+
   /**
-   * Hace la solicitud y devuelve el JSON de la respuesta. Si el servidor
+   * Pide una acción a la API y devuelve el JSON de la respuesta. Si el servidor
    * responde con error, lanza un Error con su mensaje, su código (estado)
    * y los datos que envió (por ejemplo, los errores de cada campo).
    */
-  async consultar(ruta, opciones = {}) {
-    const respuesta = await fetch(ruta, { ...opciones, headers: this.cabeceras(opciones.headers) });
-    const datos = respuesta.status === 204 ? {} : await respuesta.json().catch(() => ({}));
+  async llamar(accion, datos = {}) {
+    const respuesta = await fetch(ApiCliente.DIRECCION, this.pedido(accion, datos));
+    const resultado = respuesta.status === 204 ? {} : await respuesta.json().catch(() => ({}));
     if (!respuesta.ok) {
-      throw Object.assign(new Error(datos.error || "No se pudo completar la solicitud."), {
+      throw Object.assign(new Error(resultado.error || "No se pudo completar la solicitud."), {
         estado: respuesta.status,
-        datos
+        datos: resultado
       });
     }
-    return datos;
+    return resultado;
   }
 
-  /** Envía datos en formato JSON (por defecto con POST). */
-  enviar(ruta, datos, metodo = "POST") {
-    return this.consultar(ruta, {
-      method: metodo,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(datos)
-    });
-  }
-
-  /** Descarga una imagen protegida (por ejemplo, la referencia de pago). */
-  async obtenerImagen(ruta) {
-    const respuesta = await fetch(ruta, { headers: this.cabeceras() });
-    if (!respuesta.ok) {
-      const error = await respuesta.json().catch(() => ({}));
-      throw new Error(error.error || "No se pudo cargar la imagen.");
-    }
-    if (!respuesta.headers.get("content-type")?.startsWith("image/")) {
-      throw new Error("El archivo recibido no es una imagen válida.");
-    }
-    return respuesta.blob();
-  }
-
-  /** Aviso que se envía aunque la página se esté cerrando. */
-  avisarAlSalir(ruta) {
-    return fetch(ruta, { method: "POST", headers: this.cabeceras(), keepalive: true });
+  /** Pide una acción aunque la página se esté cerrando (por ejemplo, liberar una reserva). */
+  avisarAlSalir(accion, datos = {}) {
+    return fetch(ApiCliente.DIRECCION, { ...this.pedido(accion, datos), keepalive: true });
   }
 
   /** Datos del usuario que inició sesión en esta pestaña, o null. */
   async usuarioActual() {
-    const { usuario } = await this.consultar("/api/auth/session");
+    const { usuario } = await this.llamar("verSesion");
     return usuario;
   }
 
   async cerrarSesion() {
-    await this.consultar("/api/auth/logout", { method: "POST" });
+    await this.llamar("cerrarSesion");
     this.borrarToken();
   }
 

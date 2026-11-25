@@ -1,5 +1,5 @@
 const crypto = require("node:crypto");
-const db = require("../../Datos/Reservas/conexion");
+const { LogicaBase } = require("../Pantalla_principal/logica_base");
 const administrador = require("../../Datos/Usuarios/administrador");
 
 const DURACION_SESION_MS = 7 * 24 * 60 * 60 * 1000;
@@ -9,14 +9,10 @@ const LONGITUD_HASH = 64;
  * Servicio de identidad: crea cuentas, compara contraseñas sin comparación
  * ordinaria de strings y gestiona tokens aleatorios guardados como hashes.
  */
-class AuthenticationService {
+class Autenticacion extends LogicaBase {
   /** Permite inyectar una base SQLite alternativa, por ejemplo una base aislada de pruebas. */
-  constructor(database = db) {
-    this.db = database;
-  }
-
   /** Deriva un hash de contraseña usando un salt individual por usuario. */
-  hashPassword(password, salt) {
+  cifrarContrasena(password, salt) {
     return crypto.scryptSync(password, salt, LONGITUD_HASH).toString("hex");
   }
 
@@ -33,7 +29,7 @@ class AuthenticationService {
   /** Genera salt e identificador, persiste el hash y retorna solo datos públicos. */
   crearUsuario({ nombre, correo, password, tipo }) {
     const salt = crypto.randomBytes(16).toString("hex");
-    const passwordHash = this.hashPassword(password, salt);
+    const passwordHash = this.cifrarContrasena(password, salt);
     const id = crypto.randomUUID();
 
     this.db.prepare(`
@@ -54,7 +50,7 @@ class AuthenticationService {
 
     if (!usuario) return null;
 
-    const hashRecibido = Buffer.from(this.hashPassword(password, usuario.password_salt), "hex");
+    const hashRecibido = Buffer.from(this.cifrarContrasena(password, usuario.password_salt), "hex");
     const hashGuardado = Buffer.from(usuario.password_hash, "hex");
     return hashRecibido.length === hashGuardado.length
       && crypto.timingSafeEqual(hashRecibido, hashGuardado)
@@ -130,89 +126,84 @@ class AuthenticationService {
    * Rutas de sesión (compartidas por todas las historias): crear cuenta de jugador,
    * iniciar sesión, consultar la sesión actual y cerrarla.
    */
-  registrarRutas(servidor) {
-    const { app } = servidor;
+  // Comprueba si el navegador presenta una sesión válida sin exigir autenticación.
+  // Acción «verSesion» de la API (POST /api, ver Back/API/api.js).
+  atenderSesion(req, res) {
+    const servidor = this.servidor;
+    res.json({ usuario: this.obtenerUsuarioDeSesion(servidor.leerTokenSesion(req)) });
+  }
 
-    // Comprueba si el navegador presenta una sesión válida sin exigir autenticación.
-    app.get("/api/auth/session", (req, res) => {
-      res.json({ usuario: this.obtenerUsuarioDeSesion(servidor.leerTokenSesion(req)) });
-    });
+  // Registra una cuenta de jugador. Las cuentas de complejo se crean con la
+  // historia «Registrar complejo» y la del administrador se crea sola.
+  // Acción «registrarUsuario» de la API (POST /api, ver Back/API/api.js).
+  atenderRegistro(req, res) {
+    const servidor = this.servidor;
+    const { nombre, correo, password, tipo = "jugador" } = req.body || {};
+    const nombreNormalizado = typeof nombre === "string" ? nombre.trim() : "";
+    const correoNormalizado = typeof correo === "string" ? correo.trim().toLowerCase() : "";
 
-    // Registra una cuenta de jugador. Las cuentas de complejo se crean con la
-    // historia «Registrar complejo» y la del administrador se crea sola.
-    app.post("/api/auth/register", (req, res) => {
-      const { nombre, correo, password, tipo = "jugador" } = req.body || {};
-      const nombreNormalizado = typeof nombre === "string" ? nombre.trim() : "";
-      const correoNormalizado = typeof correo === "string" ? correo.trim().toLowerCase() : "";
+    if (nombreNormalizado.length < 2 || nombreNormalizado.length > 80) {
+      return res.status(400).json({ error: "El nombre debe tener entre 2 y 80 caracteres." });
+    }
+    if (correoNormalizado.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoNormalizado)) {
+      return res.status(400).json({ error: "Escribe un correo electrónico válido." });
+    }
+    if (typeof password !== "string" || password.length < 8 || password.length > 128) {
+      return res.status(400).json({ error: "La contraseña debe tener entre 8 y 128 caracteres." });
+    }
+    if (tipo !== "jugador") {
+      return res.status(400).json({ error: "Para registrar un complejo usa la opción «Registrar mi complejo»." });
+    }
 
-      if (nombreNormalizado.length < 2 || nombreNormalizado.length > 80) {
-        return res.status(400).json({ error: "El nombre debe tener entre 2 y 80 caracteres." });
-      }
-      if (correoNormalizado.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoNormalizado)) {
-        return res.status(400).json({ error: "Escribe un correo electrónico válido." });
-      }
-      if (typeof password !== "string" || password.length < 8 || password.length > 128) {
-        return res.status(400).json({ error: "La contraseña debe tener entre 8 y 128 caracteres." });
-      }
-      if (tipo !== "jugador") {
-        return res.status(400).json({ error: "Para registrar un complejo usa la opción «Registrar mi complejo»." });
-      }
-
-      try {
-        const usuario = this.crearUsuario({ nombre: nombreNormalizado, correo: correoNormalizado, password, tipo });
-        const sesion = this.crearSesion(usuario.id);
-        servidor.limpiarCookieSesion(res, req);
-        return res.status(201).json({ usuario, token: sesion.token });
-      } catch (error) {
-        if (error.message.includes("UNIQUE constraint failed: usuarios.correo")) {
-          return res.status(409).json({ error: "Ya existe una cuenta con ese correo." });
-        }
-        throw error;
-      }
-    });
-
-    // Verifica credenciales y emite una sesión independiente para la pestaña.
-    app.post("/api/auth/login", (req, res) => {
-      const { correo, password } = req.body || {};
-      const correoNormalizado = typeof correo === "string" ? correo.trim().toLowerCase() : "";
-      if (correoNormalizado.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoNormalizado)
-        || typeof password !== "string" || password.length > 128) {
-        return res.status(400).json({ error: "Escribe tu correo y contraseña." });
-      }
-
-      const usuario = this.autenticarUsuario(correoNormalizado, password);
-      if (!usuario) {
-        return res.status(401).json({ error: "El correo o la contraseña no son correctos." });
-      }
-      const motivo = this.motivoDeCuentaInactiva(usuario);
-      if (motivo) {
-        return res.status(403).json({ error: motivo });
-      }
-
+    try {
+      const usuario = this.crearUsuario({ nombre: nombreNormalizado, correo: correoNormalizado, password, tipo });
       const sesion = this.crearSesion(usuario.id);
       servidor.limpiarCookieSesion(res, req);
-      res.json({ usuario, token: sesion.token });
-    });
+      return res.status(201).json({ usuario, token: sesion.token });
+    } catch (error) {
+      if (error.message.includes("UNIQUE constraint failed: usuarios.correo")) {
+        return res.status(409).json({ error: "Ya existe una cuenta con ese correo." });
+      }
+      throw error;
+    }
+  }
 
-    // Elimina tokens recibidos por bearer o cookie y responde sin cuerpo.
-    app.post("/api/auth/logout", (req, res) => {
-      this.eliminarSesion(servidor.leerTokenSesion(req));
-      this.eliminarSesion(servidor.leerCookie(req, "canchaya_session"));
-      servidor.limpiarCookieSesion(res, req);
-      res.status(204).end();
-    });
+  // Verifica credenciales y emite una sesión independiente para la pestaña.
+  // Acción «iniciarSesion» de la API (POST /api, ver Back/API/api.js).
+  atenderInicioDeSesion(req, res) {
+    const servidor = this.servidor;
+    const { correo, password } = req.body || {};
+    const correoNormalizado = typeof correo === "string" ? correo.trim().toLowerCase() : "";
+    if (correoNormalizado.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoNormalizado)
+      || typeof password !== "string" || password.length > 128) {
+      return res.status(400).json({ error: "Escribe tu correo y contraseña." });
+    }
+
+    const usuario = this.autenticarUsuario(correoNormalizado, password);
+    if (!usuario) {
+      return res.status(401).json({ error: "El correo o la contraseña no son correctos." });
+    }
+    const motivo = this.motivoDeCuentaInactiva(usuario);
+    if (motivo) {
+      return res.status(403).json({ error: motivo });
+    }
+
+    const sesion = this.crearSesion(usuario.id);
+    servidor.limpiarCookieSesion(res, req);
+    res.json({ usuario, token: sesion.token });
+  }
+
+  // Elimina tokens recibidos por bearer o cookie y responde sin cuerpo.
+  // Acción «cerrarSesion» de la API (POST /api, ver Back/API/api.js).
+  atenderCierreDeSesion(req, res) {
+    const servidor = this.servidor;
+    this.eliminarSesion(servidor.leerTokenSesion(req));
+    this.eliminarSesion(servidor.leerCookie(req, "canchaya_session"));
+    servidor.limpiarCookieSesion(res, req);
+    res.status(204).end();
   }
 }
 
-const authenticationService = new AuthenticationService();
+const autenticacion = new Autenticacion();
 
-// Se exportan funciones enlazadas para conservar compatibilidad con las rutas actuales.
-module.exports = {
-  AuthenticationService,
-  authenticationService,
-  autenticarUsuario: authenticationService.autenticarUsuario.bind(authenticationService),
-  crearSesion: authenticationService.crearSesion.bind(authenticationService),
-  crearUsuario: authenticationService.crearUsuario.bind(authenticationService),
-  eliminarSesion: authenticationService.eliminarSesion.bind(authenticationService),
-  obtenerUsuarioDeSesion: authenticationService.obtenerUsuarioDeSesion.bind(authenticationService)
-};
+module.exports = { Autenticacion, autenticacion };

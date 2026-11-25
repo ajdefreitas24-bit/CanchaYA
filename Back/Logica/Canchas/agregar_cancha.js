@@ -1,5 +1,5 @@
 const crypto = require("node:crypto");
-const db = require("../../Datos/Reservas/conexion");
+const { LogicaBase } = require("../Pantalla_principal/logica_base");
 const deportes = require("../../Datos/Canchas/catalogo");
 const ubicacionesCaracas = require("../../Datos/Canchas/ubicaciones");
 
@@ -9,12 +9,8 @@ const ubicacionesCaracas = require("../../Datos/Canchas/ubicaciones");
  * capacidad, precio por hora y foto. Los horarios de la cancha se agregan
  * después con la historia «Agregar horario».
  */
-class AgregarCancha {
+class AgregarCancha extends LogicaBase {
   /** Recibe la conexión SQLite; en las pruebas se puede usar otra. */
-  constructor(database = db) {
-    this.db = database;
-  }
-
   /** Busca el complejo de la cuenta: su estado, su zona y los deportes que ofrece. */
   buscarComplejo(usuarioId) {
     const fila = this.db.prepare("SELECT estado, zona, deportes_json FROM complejos WHERE usuario_id = ?").get(usuarioId);
@@ -65,82 +61,84 @@ class AgregarCancha {
   }
 
   /** Rutas de la historia: listar, crear y editar las canchas del complejo. */
-  registrarRutas(servidor) {
-    const { app } = servidor;
-
-    // Lista las canchas del complejo, junto con su zona y los deportes que ofrece.
-    app.get("/api/complejo/canchas", servidor.requerirComplejo, (req, res) => {
-      const complejo = this.buscarComplejo(req.usuario.id);
-      const canchas = this.db.prepare(`
-        SELECT id FROM canchas WHERE complejo_id = ? ORDER BY creada_en DESC
-      `).all(req.usuario.id).map(({ id }) => servidor.buscarCancha(id));
-      res.json({
-        canchas,
-        zona: complejo?.zona || null,
-        deportes: complejo ? complejo.deportes : deportes.map((deporte) => deporte.id)
-      });
+  // Lista las canchas del complejo, junto con su zona y los deportes que ofrece.
+  // Acción «listarCanchasDelComplejo» de la API (POST /api, ver Back/API/api.js).
+  atenderListarCanchas(req, res) {
+    const servidor = this.servidor;
+    const complejo = this.buscarComplejo(req.usuario.id);
+    const canchas = this.db.prepare(`
+      SELECT id FROM canchas WHERE complejo_id = ? ORDER BY creada_en DESC
+    `).all(req.usuario.id).map(({ id }) => servidor.buscarCancha(id));
+    res.json({
+      canchas,
+      zona: complejo?.zona || null,
+      deportes: complejo ? complejo.deportes : deportes.map((deporte) => deporte.id)
     });
+  }
 
-    // Crea una cancha vinculada al complejo y exige una foto válida.
-    app.post("/api/complejo/canchas", servidor.requerirComplejo, (req, res) => {
-      const complejo = this.buscarComplejo(req.usuario.id);
-      if (complejo && complejo.estado !== "Aprobado") {
-        return res.status(403).json({ error: "Tu complejo todavía no está aprobado." });
-      }
-      const validacion = this.validarDatosCancha(req.body || {}, complejo);
-      if (validacion.error) return res.status(400).json({ error: validacion.error });
-      const { deporteId, nombre, ubicacion, capacidad, precioPorHora } = validacion.datos;
-      const foto = servidor.obtenerExtensionImagen(req.body?.foto);
-      if (!foto) {
-        return res.status(400).json({ error: "Adjunta una foto PNG, JPG o WEBP de la cancha (máximo 5 MB)." });
-      }
-      if (this.existeNombre(req.usuario.id, nombre)) {
-        return res.status(409).json({ error: "Ya tienes una cancha con ese nombre." });
-      }
+  // Crea una cancha vinculada al complejo y exige una foto válida.
+  // Acción «agregarCancha» de la API (POST /api, ver Back/API/api.js).
+  atenderAgregarCancha(req, res) {
+    const servidor = this.servidor;
+    const complejo = this.buscarComplejo(req.usuario.id);
+    if (complejo && complejo.estado !== "Aprobado") {
+      return res.status(403).json({ error: "Tu complejo todavía no está aprobado." });
+    }
+    const validacion = this.validarDatosCancha(req.body || {}, complejo);
+    if (validacion.error) return res.status(400).json({ error: validacion.error });
+    const { deporteId, nombre, ubicacion, capacidad, precioPorHora } = validacion.datos;
+    const foto = servidor.obtenerExtensionImagen(req.body?.foto);
+    if (!foto) {
+      return res.status(400).json({ error: "Adjunta una foto PNG, JPG o WEBP de la cancha (máximo 5 MB)." });
+    }
+    if (this.existeNombre(req.usuario.id, nombre)) {
+      return res.status(409).json({ error: "Ya tienes una cancha con ese nombre." });
+    }
 
-      const id = crypto.randomUUID();
-      this.db.prepare(`
-        INSERT INTO canchas (id, complejo_id, deporte_id, nombre, ubicacion, capacidad, precio_por_hora, foto_data)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(id, req.usuario.id, deporteId, nombre, ubicacion, capacidad, precioPorHora, req.body.foto);
-      res.status(201).json({ cancha: servidor.buscarCancha(id) });
-    });
+    const id = crypto.randomUUID();
+    this.db.prepare(`
+      INSERT INTO canchas (id, complejo_id, deporte_id, nombre, ubicacion, capacidad, precio_por_hora, foto_data)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(id, req.usuario.id, deporteId, nombre, ubicacion, capacidad, precioPorHora, req.body.foto);
+    res.status(201).json({ cancha: servidor.buscarCancha(id) });
+  }
 
-    // Edita una cancha propia; conserva la foto si no se envía una nueva.
-    app.patch("/api/complejo/canchas/:id", servidor.requerirComplejo, (req, res) => {
-      const complejo = this.buscarComplejo(req.usuario.id);
-      const validacion = this.validarDatosCancha(req.body || {}, complejo);
-      if (validacion.error) return res.status(400).json({ error: validacion.error });
-      const existente = this.db.prepare("SELECT foto_data FROM canchas WHERE id = ? AND complejo_id = ?")
-        .get(req.params.id, req.usuario.id);
-      if (!existente) {
-        return res.status(404).json({ error: "No se encontró una cancha de este complejo con ese identificador." });
-      }
-      const { deporteId, nombre, ubicacion, capacidad, precioPorHora } = validacion.datos;
-      const foto = req.body.foto === undefined ? null : servidor.obtenerExtensionImagen(req.body.foto);
-      if (req.body.foto !== undefined && !foto) {
-        return res.status(400).json({ error: "La foto debe ser PNG, JPG o WEBP y no superar 5 MB." });
-      }
-      if (this.existeNombre(req.usuario.id, nombre, req.params.id)) {
-        return res.status(409).json({ error: "Ya tienes una cancha con ese nombre." });
-      }
+  // Edita una cancha propia; conserva la foto si no se envía una nueva.
+  // Acción «editarCancha» de la API (POST /api, ver Back/API/api.js).
+  atenderEditarCancha(req, res) {
+    const servidor = this.servidor;
+    const complejo = this.buscarComplejo(req.usuario.id);
+    const validacion = this.validarDatosCancha(req.body || {}, complejo);
+    if (validacion.error) return res.status(400).json({ error: validacion.error });
+    const existente = this.db.prepare("SELECT foto_data FROM canchas WHERE id = ? AND complejo_id = ?")
+      .get(req.body.id, req.usuario.id);
+    if (!existente) {
+      return res.status(404).json({ error: "No se encontró una cancha de este complejo con ese identificador." });
+    }
+    const { deporteId, nombre, ubicacion, capacidad, precioPorHora } = validacion.datos;
+    const foto = req.body.foto === undefined ? null : servidor.obtenerExtensionImagen(req.body.foto);
+    if (req.body.foto !== undefined && !foto) {
+      return res.status(400).json({ error: "La foto debe ser PNG, JPG o WEBP y no superar 5 MB." });
+    }
+    if (this.existeNombre(req.usuario.id, nombre, req.body.id)) {
+      return res.status(409).json({ error: "Ya tienes una cancha con ese nombre." });
+    }
 
-      this.db.prepare(`
-        UPDATE canchas
-        SET deporte_id = ?, nombre = ?, ubicacion = ?, capacidad = ?, precio_por_hora = ?, foto_data = ?
-        WHERE id = ? AND complejo_id = ?
-      `).run(
-        deporteId,
-        nombre,
-        ubicacion,
-        capacidad,
-        precioPorHora,
-        foto ? req.body.foto : existente.foto_data,
-        req.params.id,
-        req.usuario.id
-      );
-      res.json({ cancha: servidor.buscarCancha(req.params.id) });
-    });
+    this.db.prepare(`
+      UPDATE canchas
+      SET deporte_id = ?, nombre = ?, ubicacion = ?, capacidad = ?, precio_por_hora = ?, foto_data = ?
+      WHERE id = ? AND complejo_id = ?
+    `).run(
+      deporteId,
+      nombre,
+      ubicacion,
+      capacidad,
+      precioPorHora,
+      foto ? req.body.foto : existente.foto_data,
+      req.body.id,
+      req.usuario.id
+    );
+    res.json({ cancha: servidor.buscarCancha(req.body.id) });
   }
 }
 

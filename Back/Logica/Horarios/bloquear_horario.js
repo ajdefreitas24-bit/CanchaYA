@@ -1,5 +1,5 @@
 const crypto = require("node:crypto");
-const db = require("../../Datos/Reservas/conexion");
+const { LogicaBase } = require("../Pantalla_principal/logica_base");
 
 const DURACION_BLOQUEO_MS = 90 * 1000;
 
@@ -7,12 +7,8 @@ const DURACION_BLOQUEO_MS = 90 * 1000;
  * Administra bloqueos provisionales en SQLite. El candado de escritura y las
  * restricciones únicas del esquema impiden que dos jugadores obtengan la misma hora.
  */
-class ScheduleLockService {
+class BloqueoDeHorarios extends LogicaBase {
   /** Acepta una conexión SQLite inyectable y la usa para todas las operaciones. */
-  constructor(database = db) {
-    this.db = database;
-  }
-
   // La transacción serializa la comprobación y el alta para impedir que dos solicitudes tomen la misma hora.
   /** Ejecuta una operación completa bajo BEGIN IMMEDIATE y revierte si falla. */
   transaccion(callback) {
@@ -113,14 +109,6 @@ class ScheduleLockService {
   }
 }
 
-const scheduleLockService = new ScheduleLockService();
+const bloqueoDeHorarios = new BloqueoDeHorarios();
 
-// Los wrappers ligados conservan la API funcional utilizada por el servidor.
-module.exports = {
-  ScheduleLockService,
-  bloquearHorarios: scheduleLockService.bloquearHorarios.bind(scheduleLockService),
-  horariosBloqueados: scheduleLockService.horariosBloqueados.bind(scheduleLockService),
-  liberarBloqueo: scheduleLockService.liberarBloqueo.bind(scheduleLockService),
-  limpiarBloqueosVencidos: scheduleLockService.limpiarBloqueosVencidos.bind(scheduleLockService),
-  renovarBloqueo: scheduleLockService.renovarBloqueo.bind(scheduleLockService)
-};
+module.exports = { BloqueoDeHorarios, bloqueoDeHorarios };
