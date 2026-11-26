@@ -19,7 +19,7 @@
 .upload-field > span:nth-of-type(2) { color: #89938b; font-size: 9px; }
 .upload-field input { width: 100%; max-width: 210px; color: #78827b; font-size: 10px; }
 .selected-file { min-height: 16px; margin: 8px 0 0; color: #647169; font-size: 10px; overflow-wrap: anywhere; }
-.submit-payment { width: 100%; margin-top: 9px; }
+.submit-payment { width: 100%; margin: 9px 0 0; }
 .waiting-page { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
 .waiting-card { width: min(620px, 100%); padding: 42px; display: grid; justify-items: center; gap: 16px; border: 1px solid var(--line); background: white; text-align: center; box-shadow: 0 20px 65px rgba(38, 57, 41, .055); }
 .waiting-icon { width: 58px; height: 58px; display: grid; place-items: center; border-radius: 50%; background: #edf3e9; color: var(--green); font-size: 30px; }
