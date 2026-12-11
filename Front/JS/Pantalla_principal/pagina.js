@@ -19,13 +19,14 @@ class Pagina {
   }
 
   /**
-   * Revisa que haya iniciado sesión el tipo de cuenta correcto. Si no, vuelve
-   * a la página principal y devuelve null.
+   * Revisa que haya iniciado sesión el tipo de cuenta correcto (uno o varios, por
+   * ejemplo ["complejo", "encargado"]). Si no, vuelve a la página principal y devuelve null.
    */
-  async exigirSesion(tipo) {
+  async exigirSesion(tipos) {
+    const permitidos = Array.isArray(tipos) ? tipos : [tipos];
     try {
       const usuario = await this.api.usuarioActual();
-      if (usuario?.tipo === tipo) return usuario;
+      if (usuario && permitidos.includes(usuario.tipo)) return usuario;
     } catch {
       // Si no se pudo consultar la sesión, también vuelve al inicio.
     }

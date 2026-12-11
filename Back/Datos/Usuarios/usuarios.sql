@@ -3,7 +3,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
   id TEXT PRIMARY KEY, -- UUID que relaciona la cuenta con sesiones, canchas y reservas.
   nombre TEXT NOT NULL, -- Nombre del jugador o nombre identificativo del complejo.
   correo TEXT NOT NULL UNIQUE COLLATE NOCASE, -- Identificador de acceso único.
-  tipo TEXT NOT NULL CHECK (tipo IN ('jugador', 'complejo', 'administrador')), -- Rol autorizado por el servidor.
+  tipo TEXT NOT NULL CHECK (tipo IN ('jugador', 'complejo', 'encargado', 'administrador')), -- Rol autorizado por el servidor.
   password_hash TEXT NOT NULL, -- Hash derivado; nunca se almacena la contraseña en claro.
   password_salt TEXT NOT NULL, -- Salt aleatorio individual usado al verificar el hash.
   creado_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP -- Momento de creación de la cuenta.

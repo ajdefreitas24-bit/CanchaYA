@@ -104,13 +104,32 @@ class Autenticacion extends LogicaBase {
    * o null si la cuenta puede iniciar sesión.
    */
   motivoDeCuentaInactiva(usuario) {
-    if (usuario.tipo !== "complejo") return null;
-    const complejo = this.db.prepare("SELECT estado, motivo_rechazo FROM complejos WHERE usuario_id = ?").get(usuario.id);
+    if (usuario.tipo !== "complejo" && usuario.tipo !== "encargado") return null;
+    const complejo = this.db.prepare("SELECT estado, motivo_rechazo FROM complejos WHERE usuario_id = ?")
+      .get(this.complejoDeLaCuenta(usuario));
+    if (this.db.prepare("SELECT 1 FROM complejos_eliminados WHERE usuario_id = ?").get(this.complejoDeLaCuenta(usuario))) {
+      return "Este complejo eliminó su registro en CanchaYA.";
+    }
+    if (usuario.tipo === "encargado") {
+      return complejo?.estado === "Aprobado" ? null : "El complejo donde trabajas no está activo en CanchaYA.";
+    }
     if (!complejo || complejo.estado === "Aprobado") return null;
     if (complejo.estado === "Rechazado") {
       return `La solicitud de tu complejo fue rechazada. Motivo: ${complejo.motivo_rechazo}`;
     }
     return "Tu complejo está pendiente de aprobación. Podrás entrar cuando el administrador lo apruebe.";
+  }
+
+  /**
+   * Complejo con el que trabaja una cuenta: el propio si es la cuenta del complejo,
+   * el complejo donde trabaja si es encargado, o null para jugador y administrador.
+   */
+  complejoDeLaCuenta(usuario) {
+    if (usuario?.tipo === "complejo") return usuario.id;
+    if (usuario?.tipo === "encargado") {
+      return this.db.prepare("SELECT complejo_id FROM encargados WHERE usuario_id = ?").get(usuario.id)?.complejo_id || null;
+    }
+    return null;
   }
 
   /** Crea la cuenta del administrador la primera vez que arranca el servidor. */

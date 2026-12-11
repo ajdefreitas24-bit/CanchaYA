@@ -42,7 +42,7 @@ class AgregarHorarioPagina extends Pagina {
 
   /** Inicio del diagrama y paso 1: buscar si el complejo tiene canchas. */
   async iniciar() {
-    if (!(await this.exigirSesion("complejo"))) return;
+    if (!(await this.exigirSesion(["complejo", "encargado"]))) return; // Sprint 2: también el encargado
     try {
       const { canchas } = await this.api.llamar("listarHorariosDelComplejo");
       this.listaDeCanchas = canchas;

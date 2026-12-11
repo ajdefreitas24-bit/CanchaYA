@@ -23,6 +23,11 @@ class ServidorCanchaYA {
     this.requerirJugador = this.requerirTipo("jugador", "Esta acción está disponible para cuentas de jugador.");
     this.requerirComplejo = this.requerirTipo("complejo", "Esta acción está disponible para cuentas de complejo.");
     this.requerirAdministrador = this.requerirTipo("administrador", "Esta acción está disponible solo para el administrador.");
+    // Sprint 2: el encargado del complejo tiene su propia cuenta.
+    this.requerirEncargado = this.requerirTipo("encargado", "Esta acción está disponible para el encargado del complejo.");
+    this.requerirPersonalDelComplejo = this.requerirTipo(
+      ["complejo", "encargado"], "Esta acción está disponible para el dueño o el encargado del complejo."
+    );
 
     // Toda la comunicación con el Front pasa por esta API.
     this.api = new ApiCanchaYA(this);
@@ -82,17 +87,23 @@ class ServidorCanchaYA {
     );
   }
 
-  /** Middleware de autorización: resuelve la sesión y exige el rol indicado. */
-  requerirTipo(tipo, mensaje) {
+  /**
+   * Middleware de autorización: resuelve la sesión y exige el rol indicado (uno o varios).
+   * También deja en req.complejoId el complejo con el que trabaja la cuenta:
+   * el suyo si es la cuenta del complejo, o el complejo donde trabaja si es un encargado.
+   */
+  requerirTipo(tipos, mensaje) {
+    const permitidos = Array.isArray(tipos) ? tipos : [tipos];
     return (req, res, next) => {
       const usuario = autenticacion.obtenerUsuarioDeSesion(this.leerTokenSesion(req));
       if (!usuario) {
         return res.status(401).json({ error: "Inicia sesión para continuar." });
       }
-      if (usuario.tipo !== tipo) {
+      if (!permitidos.includes(usuario.tipo)) {
         return res.status(403).json({ error: mensaje });
       }
       req.usuario = usuario;
+      req.complejoId = autenticacion.complejoDeLaCuenta(usuario);
       next();
     };
   }

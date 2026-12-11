@@ -15,6 +15,7 @@ class CanchaYAApp {
       portada: document.querySelector("#landing-view"),
       jugador: document.querySelector("#player-view"),
       complejo: document.querySelector("#admin-view"),
+      encargado: document.querySelector("#manager-view"), // Sprint 2
       reservas: document.querySelector("#booking-view")
     };
     this.elementos = {
@@ -43,9 +44,13 @@ class CanchaYAApp {
     this.cancelarReserva = new CancelarReservaVista(this);
     this.verificarPago = new VerificarPagoVista(this);
     this.panelComplejo = new PanelComplejoVista(this);
+    // Sprint 2
+    this.filtroPorDeporte = new FiltroPorDeporteVista(this);
+    this.panelEncargado = new PanelEncargadoVista(this);
     this.vistas = [
       this.buscador, this.buscarPorZona, this.verHorarios, this.reservarCancha,
-      this.cancelarReserva, this.verificarPago, this.panelComplejo
+      this.cancelarReserva, this.verificarPago, this.panelComplejo,
+      this.filtroPorDeporte, this.panelEncargado
     ];
 
     this.configurarEventos();
@@ -138,7 +143,8 @@ class CanchaYAApp {
       window.location.assign("/HTML/Solicitudes/solicitudes.html");
       return;
     }
-    this.mostrarVista(usuario.tipo === "complejo" ? this.vistasHTML.complejo : this.vistasHTML.jugador);
+    const paneles = { complejo: this.vistasHTML.complejo, encargado: this.vistasHTML.encargado };
+    this.mostrarVista(paneles[usuario.tipo] || this.vistasHTML.jugador);
     for (const vista of this.vistas) vista.alIniciarSesion(usuario);
   }
 

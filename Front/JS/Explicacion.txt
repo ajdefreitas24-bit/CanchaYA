@@ -5,13 +5,16 @@ Pantalla_principal (clases comunes):
 -formato.js: clase Formato. Fechas en español, bolívares y escaparHTML.
 -ventana_mensaje.js: clase VentanaMensaje. Muestra un mensaje con botón OK o Aceptar.
 -pagina.js: clase Pagina. Clase padre de las páginas con su propio HTML (revisa la sesión, muestra errores por campo, cierra sesión).
+-ventana_confirmacion.js: clase VentanaConfirmacion (hereda de VentanaMensaje). Pregunta «¿Seguro?» con Cancelar y Confirmar.
 -vista.js: clase Vista. Clase padre de las partes de la página principal.
 -buscador.js: clase BuscadorDeCanchas. Pasos del buscador, búsqueda por deporte y lista de canchas.
 -panel_complejo.js: clase PanelComplejoVista. Panel del complejo con sus próximos horarios.
 -app.js: clase CanchaYAApp. Inicio de sesión, crear cuenta de jugador y paneles; crea una vista por historia.
 
 Canchas:
--agregar_cancha.js: Agregar cancha (página Canchas/agregar_cancha.html).
+-agregar_cancha.js: Agregar cancha (página Canchas/agregar_cancha.html). Lista «Mis canchas» con el botón Modificar.
+-eliminacion_de_cancha.js: clase EliminacionDeCanchaVista. Eliminar cancha, Sprint 2 (botón Eliminar en «Mis canchas»).
+-editor_de_cancha.js: clase EditorDeCanchaPagina. Modificar cancha, Sprint 2 (página Canchas/modificar_cancha.html).
 -buscar_por_zona.js: Buscar por zona (en la página principal).
 
 Horarios:
