@@ -18,6 +18,7 @@ class VerSolicitudesPagina extends Pagina {
     };
     // Composición: la página tiene dentro la parte de Modificar solicitudes.
     this.modificar = new ModificarSolicitudVista(this);
+    this.eliminacion = new EliminacionDeSolicitudVista(this); // Sprint 2: Eliminar solicitudes
     this.configurarEventos();
     this.iniciar();
   }
@@ -78,6 +79,7 @@ class VerSolicitudesPagina extends Pagina {
         </div>
       `;
       this.modificar.preparar(solicitud);
+      this.eliminacion.preparar(solicitud, id);
       this.elementos.seccionLista.hidden = true;
       this.elementos.seccionDetalle.hidden = false;
       window.scrollTo({ top: 0, behavior: "smooth" });

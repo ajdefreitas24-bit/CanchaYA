@@ -22,24 +22,31 @@ class CancelarReservaVista extends Vista {
 
   async actualizar(usuario) {
     if (usuario?.tipo !== "jugador") return;
-    const { reservaciones } = await this.api.llamar("listarReservasDelJugador");
+    const { reservaciones, eliminadas = [] } = await this.api.llamar("listarReservasDelJugador");
     this.app.actualizarContador(this.contador, reservaciones.length);
-    if (!this.seccion.hidden) this.renderizar(reservaciones);
+    if (!this.seccion.hidden) this.renderizar(reservaciones, eliminadas);
   }
 
-  renderizar(reservaciones) {
+  renderizar(reservaciones, eliminadas = []) {
+    // Sprint 2: avisos de reservas que el complejo eliminó, con su motivo.
+    const avisos = eliminadas.map((reserva) => `
+      <article class="request-card cancellation-card">
+        <div><strong>${Formato.escaparHTML(reserva.cancha.nombre)} · ${Formato.escaparHTML(Formato.fechaLarga(reserva.fecha))}</strong>
+        <span>El complejo eliminó esta reserva. Motivo: ${Formato.escaparHTML(reserva.motivo)}</span></div>
+        <span class="status-label">Eliminada</span>
+      </article>`).join("");
     if (reservaciones.length === 0) {
-      this.lista.innerHTML = '<p class="request-empty">Todavía no tienes reservaciones confirmadas.</p>';
+      this.lista.innerHTML = avisos + '<p class="request-empty">Todavía no tienes reservaciones confirmadas.</p>';
       return;
     }
     this.lista.innerHTML = reservaciones.map((reserva) => `
       <article class="request-card">
         <div><strong>${Formato.escaparHTML(reserva.cancha.nombre)}</strong>
         <span>${Formato.escaparHTML(Formato.fechaLarga(reserva.fecha))} · ${Formato.escaparHTML(reserva.horarios.join(", "))}</span>
-        <small>Reserva confirmada</small></div><span class="status-label">Confirmada</span>
+        <small>${reserva.motivoCambio ? `El complejo cambió esta reserva. Motivo: ${Formato.escaparHTML(reserva.motivoCambio)}` : "Reserva confirmada"}</small></div><span class="status-label">${reserva.motivoCambio ? "Modificada" : "Confirmada"}</span>
         <button class="secondary-button cancel-reservation-button" type="button" data-cancelar-reserva="${Formato.escaparHTML(reserva.id)}">Cancelar reservación</button>
       </article>
-    `).join("");
+    `).join("") + avisos;
   }
 
   /** Pide confirmación y cancela la reserva en el servidor. */
