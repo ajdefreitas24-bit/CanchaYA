@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7f2">
+    <title>Modificar horario — CanchaYA</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/CSS/styles.css">
+    <link rel="stylesheet" href="/CSS/workflow.css">
+    <link rel="stylesheet" href="/CSS/sprint2.css">
+    <script src="/JS/Pantalla_principal/api_cliente.js" defer></script>
+    <script src="/JS/Pantalla_principal/formato.js" defer></script>
+    <script src="/JS/Pantalla_principal/ventana_mensaje.js" defer></script>
+    <script src="/JS/Pantalla_principal/ventana_confirmacion.js" defer></script>
+    <script src="/JS/Pantalla_principal/pagina.js" defer></script>
+    <script src="/JS/Horarios/eliminacion_de_horario.js" defer></script>
+    <script src="/JS/Horarios/editor_de_horario.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header workflow-header">
+      <a class="brand" href="/" aria-label="CanchaYA, inicio"><span class="brand-mark" aria-hidden="true">C</span><span>cancha<span class="brand-accent">YA</span></span></a>
+      <div class="header-right">
+        <button class="text-button" id="logout-button" type="button">Cerrar sesión</button>
+      </div>
+    </header>
+    <main class="workflow-page wide-page">
+      <a class="back-link" href="/">← Volver al panel</a>
+      <div class="eyebrow"><span class="eyebrow-line"></span> HORARIOS</div>
+      <h1>Modifica o elimina <span>horarios.</span></h1>
+      <p class="workflow-lead">Un horario con reservas activas no se puede cambiar ni eliminar: primero atiende esas reservas.</p>
+      <!-- Historia «Modificar horario»: formulario con los datos actuales. -->
+      <section class="page-section" id="schedule-edit" hidden aria-labelledby="schedule-edit-title">
+        <div class="section-title"><h2 id="schedule-edit-title">Modificar horario</h2></div>
+        <form class="inline-form" id="schedule-form" novalidate>
+          <label>Cancha <select name="canchaId" required></select><small class="field-error" data-error-de="canchaId" hidden></small></label>
+          <label>Fecha <input name="fecha" type="date" required><small class="field-error" data-error-de="fecha" hidden></small></label>
+          <label>Hora de inicio <select name="horaInicio" required><option value="07:00">07:00</option><option value="08:00">08:00</option><option value="09:00">09:00</option><option value="10:00">10:00</option><option value="11:00">11:00</option><option value="12:00">12:00</option><option value="13:00">13:00</option><option value="14:00">14:00</option><option value="15:00">15:00</option><option value="16:00">16:00</option><option value="17:00">17:00</option><option value="18:00">18:00</option><option value="19:00">19:00</option><option value="20:00">20:00</option><option value="21:00">21:00</option><option value="22:00">22:00</option></select><small class="field-error" data-error-de="horaInicio" hidden></small></label>
+          <label>Hora de fin <select name="horaFin" required><option value="07:00">07:00</option><option value="08:00">08:00</option><option value="09:00">09:00</option><option value="10:00">10:00</option><option value="11:00">11:00</option><option value="12:00">12:00</option><option value="13:00">13:00</option><option value="14:00">14:00</option><option value="15:00">15:00</option><option value="16:00">16:00</option><option value="17:00">17:00</option><option value="18:00">18:00</option><option value="19:00">19:00</option><option value="20:00">20:00</option><option value="21:00">21:00</option><option value="22:00">22:00</option></select><small class="field-error" data-error-de="horaFin" hidden></small></label>
+          <p class="form-error" id="schedule-form-error" role="alert" hidden></p>
+          <div class="inline-actions">
+            <button class="secondary-button" id="cancel-schedule-edit" type="button">Cancelar</button>
+            <button class="primary-button" id="save-schedule" type="submit">Guardar cambios</button>
+          </div>
+        </form>
+      </section>
+      <section class="page-section" aria-labelledby="schedules-title">
+        <div class="section-title"><h2 id="schedules-title">Próximos horarios del complejo</h2></div>
+        <div class="request-list" id="schedules-list" aria-live="polite"></div>
+      </section>
+    </main>
+    <footer class="site-footer"><span>© 2026 CANCHAYA</span><span>MENOS COORDINAR. MÁS JUGAR.</span><span>HECHO PARA EL JUEGO <span class="footer-star">✳</span></span></footer>
+  </body>
+</html>
