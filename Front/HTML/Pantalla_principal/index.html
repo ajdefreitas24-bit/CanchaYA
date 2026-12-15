@@ -10,6 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/CSS/styles.css">
+    <link rel="stylesheet" href="/CSS/sprint2.css">
     <!-- Clases comunes (Pantalla_principal) y luego una clase por historia. app.js va al final porque crea a todas. -->
     <script src="/JS/Pantalla_principal/api_cliente.js" defer></script>
     <script src="/JS/Pantalla_principal/formato.js" defer></script>
@@ -21,6 +22,9 @@
     <script src="/JS/Reservas/cancelar_reserva.js" defer></script>
     <script src="/JS/Pagos/verificar_pago.js" defer></script>
     <script src="/JS/Pantalla_principal/panel_complejo.js" defer></script>
+    <!-- Sprint 2 -->
+    <script src="/JS/Canchas/filtro_por_deporte.js" defer></script>
+    <script src="/JS/Pantalla_principal/panel_encargado.js" defer></script>
     <script src="/JS/Pantalla_principal/app.js" defer></script>
   </head>
   <body>
@@ -78,6 +82,8 @@
             <span><strong>¿Tienes un complejo deportivo?</strong><small>Publica tus canchas en CanchaYA.</small></span>
             <span class="complex-signup-action">Registrar mi complejo <span aria-hidden="true">→</span></span>
           </a>
+          <!-- Sprint 2: Consultar estado de solicitud (Nicole). -->
+          <p class="auth-switch"><span>¿Ya enviaste la solicitud de tu complejo?</span> <a class="text-button" id="check-request-status" href="/HTML/Complejos/estado_solicitud.html">Consultar su estado</a></p>
           <div class="panel-footnote"><span aria-hidden="true">✦</span> Un buen partido empieza con un buen lugar.</div>
         </div>
         <div class="landing-footer"><span>HECHO PARA QUIENES NO SE QUEDAN QUIETOS</span><span>CARACAS · VENEZUELA</span></div>
@@ -182,12 +188,64 @@
             <h2>Horarios</h2>
             <p>Indica qué días y horas está disponible cada cancha para que los jugadores puedan reservar.</p>
           </div>
-          <a class="secondary-button" id="open-schedule-page" href="/HTML/Horarios/agregar_horario.html">Agregar horario</a>
+          <div class="inline-actions">
+            <a class="secondary-button" id="open-schedule-page" href="/HTML/Horarios/agregar_horario.html">Agregar horario</a>
+          </div>
+        </div>
+        <!-- Sprint 2: accesos del dueño. Modificar/Eliminar horario y reserva son del encargado (backlog). -->
+        <div class="dashboard-card">
+          <span class="dashboard-card-icon" aria-hidden="true">$</span>
+          <div>
+            <span class="card-kicker">PAGOS A CANCHAYA</span>
+            <h2>Comisión del 10 %</h2>
+            <p>Consulta lo que debes de cada mes y registra la referencia de tu pago.</p>
+          </div>
+          <a class="secondary-button" href="/HTML/Pagos/comisiones.html">Mis pagos pendientes</a>
+        </div>
+        <div class="dashboard-card">
+          <span class="dashboard-card-icon" aria-hidden="true">☺</span>
+          <div>
+            <span class="card-kicker">TU EQUIPO</span>
+            <h2>Encargados</h2>
+            <p>Crea la cuenta de la persona que maneja los horarios y las reservas de tu complejo.</p>
+          </div>
+          <div class="inline-actions">
+            <a class="secondary-button" href="/HTML/Complejos/encargados.html">Mis encargados</a>
+            <a class="text-button" href="/HTML/Complejos/eliminar_registro.html">Eliminar registro</a>
+          </div>
         </div>
         <section class="dashboard-list" id="complex-schedules" aria-labelledby="complex-schedules-title">
           <div class="section-title"><h2 id="complex-schedules-title">Próximos horarios</h2></div>
           <div class="request-list" id="complex-schedules-list" aria-live="polite"></div>
         </section>
+      </section>
+
+      <!-- Sprint 2: panel del Encargado del complejo (cuenta propia). -->
+      <section class="view dashboard-view" id="manager-view" hidden>
+        <div class="eyebrow"><span class="eyebrow-line"></span> ÁREA DEL ENCARGADO</div>
+        <h1>Hola, <span id="manager-name">encargado.</span></h1>
+        <p class="workflow-lead" id="manager-summary">Aquí manejas los horarios y las reservas de tu complejo.</p>
+        <div class="dashboard-card">
+          <span class="dashboard-card-icon" aria-hidden="true">◷</span>
+          <div>
+            <span class="card-kicker">HORARIOS</span>
+            <h2>Disponibilidad de las canchas</h2>
+            <p>Agrega, modifica o elimina horarios para evitar choques.</p>
+          </div>
+          <div class="inline-actions">
+            <a class="secondary-button" href="/HTML/Horarios/agregar_horario.html">Agregar horario</a>
+            <a class="secondary-button" href="/HTML/Horarios/modificar_horario.html">Modificar o eliminar horarios</a>
+          </div>
+        </div>
+        <div class="dashboard-card">
+          <span class="dashboard-card-icon" aria-hidden="true">☰</span>
+          <div>
+            <span class="card-kicker">RESERVAS RECIBIDAS</span>
+            <h2>Reservas confirmadas <span class="count-badge" id="manager-reservation-count" hidden>0</span></h2>
+            <p>Ten lista la cancha. Si hace falta, cambia o elimina una reserva.</p>
+          </div>
+          <a class="primary-button" href="/HTML/Reservas/reservas_recibidas.html">Ver reservas recibidas</a>
+        </div>
       </section>
 
       <!-- Buscador del jugador: búsqueda por deporte o por zona, sin mezclar ambos filtros. -->
@@ -237,6 +295,8 @@
             <div><span class="section-kicker">UN LUGAR PARA JUGAR</span><h2 id="courts-heading">Elige tu cancha</h2></div>
             <button class="text-button" id="change-sport" type="button">← Cambiar búsqueda</button>
           </div>
+          <!-- Sprint 2: Filtrar por deporte (Manuel). -->
+          <div class="sport-filter" id="sport-filter" hidden aria-label="Filtrar por deporte"></div>
           <div class="courts-grid" id="courts-list"></div>
         </section>
 

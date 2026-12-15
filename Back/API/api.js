@@ -1,6 +1,9 @@
 const { autenticacion } = require("../Logica/Usuarios/autenticacion");
+const { RegistroDeEncargados } = require("../Logica/Usuarios/registro_de_encargados");
 const { CatalogoDeCanchas } = require("../Logica/Canchas/catalogo_canchas");
 const { AgregarCancha } = require("../Logica/Canchas/agregar_cancha");
+const { EditorDeCanchas } = require("../Logica/Canchas/editor_de_canchas");
+const { EliminadorDeCanchas } = require("../Logica/Canchas/eliminador_de_canchas");
 const { AgregarHorario } = require("../Logica/Horarios/agregar_horario");
 const { RegistrarComplejo } = require("../Logica/Complejos/registrar_complejo");
 const { pagarAdelanto } = require("../Logica/Pagos/registrar_pago");
@@ -11,6 +14,21 @@ const { reservarCancha } = require("../Logica/Reservas/reservar_cancha");
 const { CancelarReserva } = require("../Logica/Reservas/cancelar_reserva");
 const { VerSolicitudes } = require("../Logica/Solicitudes/ver_solicitudes");
 const { ModificarSolicitudes } = require("../Logica/Solicitudes/modificar_solicitudes");
+// ---- Sprint 2 ----
+const { EditorDeHorarios } = require("../Logica/Horarios/editor_de_horarios");
+const { EliminadorDeHorarios } = require("../Logica/Horarios/eliminador_de_horarios");
+const { FichaDeComplejo } = require("../Logica/Canchas/ficha_de_complejo");
+const { FiltroPorDeporte } = require("../Logica/Canchas/filtro_por_deporte");
+const { EditorDeReservas } = require("../Logica/Reservas/editor_de_reservas");
+const { EliminadorDeReservas } = require("../Logica/Reservas/eliminador_de_reservas");
+const { BajaDeComplejo } = require("../Logica/Complejos/baja_de_complejo");
+const { ConsultaDeSolicitud } = require("../Logica/Complejos/consulta_de_solicitud");
+const { ConsultaDePagosPendientes } = require("../Logica/Pagos/consulta_de_pagos_pendientes");
+const { PagoDeComision } = require("../Logica/Pagos/pago_de_comision");
+const { EliminacionDeSolicitudes } = require("../Logica/Solicitudes/eliminacion_de_solicitudes");
+const { ConsultaDeCobros } = require("../Logica/Pagos/consulta_de_cobros");
+const { EditorDePagos } = require("../Logica/Pagos/editor_de_pagos");
+const { ReporteDeIngresos } = require("../Logica/Pagos/reporte_de_ingresos");
 
 /**
  * API de CanchaYA: UNA SOLA dirección para toda la comunicación entre el Front y el Back.
@@ -31,9 +49,12 @@ class ApiCanchaYA {
 
     // Una instancia por historia de usuario (capa de lógica).
     this.autenticacion = autenticacion; // Sesión (compartida)
+    this.registroDeEncargados = new RegistroDeEncargados(); // Base común Sprint 2: cuentas de encargado
     this.catalogo = new CatalogoDeCanchas(); // Datos comunes: deportes, sectores y canchas
     this.agregarCancha = new AgregarCancha(); // Joseph
     this.agregarHorario = new AgregarHorario(); // Joseph
+    this.editorDeCanchas = new EditorDeCanchas(); // Joseph (Sprint 2: Modificar cancha)
+    this.eliminadorDeCanchas = new EliminadorDeCanchas(); // Joseph (Sprint 2: Eliminar cancha)
     this.registrarComplejo = new RegistrarComplejo(); // Nicole
     this.pagarAdelanto = pagarAdelanto; // Nicole
     this.verificarPago = new VerificarPago(); // Nicole (complemento de Pagar adelanto)
@@ -43,6 +64,22 @@ class ApiCanchaYA {
     this.cancelarReserva = new CancelarReserva(); // Álvaro
     this.verSolicitudes = new VerSolicitudes(); // David
     this.modificarSolicitudes = new ModificarSolicitudes(); // David
+
+    // ---- Sprint 2: una instancia por historia nueva ----
+    this.editorDeHorarios = new EditorDeHorarios(); // Joseph: Modificar horario
+    this.fichaDeComplejo = new FichaDeComplejo(); // Manuel: Ver detalles del complejo
+    this.filtroPorDeporte = new FiltroPorDeporte(); // Manuel: Filtrar por deporte
+    this.eliminadorDeHorarios = new EliminadorDeHorarios(); // Manuel: Eliminar horario
+    this.editorDeReservas = new EditorDeReservas(); // Álvaro: Modificar reserva
+    this.eliminadorDeReservas = new EliminadorDeReservas(); // Álvaro: Eliminar reserva
+    this.bajaDeComplejo = new BajaDeComplejo(); // Álvaro: Eliminar registro
+    this.consultaDeSolicitud = new ConsultaDeSolicitud(); // Nicole: Consultar estado de solicitud
+    this.consultaDePagosPendientes = new ConsultaDePagosPendientes(); // Nicole: Consultar pagos pendientes
+    this.pagoDeComision = new PagoDeComision(); // Nicole: Pagar comisión
+    this.eliminacionDeSolicitudes = new EliminacionDeSolicitudes(); // Álvaro: Eliminar solicitudes
+    this.consultaDeCobros = new ConsultaDeCobros(); // Nicole: Ver pagos pendientes
+    this.editorDePagos = new EditorDePagos(); // Joseph: Modificar pagos
+    this.reporteDeIngresos = new ReporteDeIngresos(); // Manuel: Generar reporte de ingresos
 
     // Cada clase de lógica se conecta con el servidor para usar sus ayudas comunes (fechas, canchas, imágenes...).
     for (const historia of this.historias()) {
@@ -54,15 +91,24 @@ class ApiCanchaYA {
   /** Las clases de lógica que atienden acciones de la API. */
   historias() {
     return [
-      this.autenticacion, this.catalogo, this.agregarCancha, this.agregarHorario, this.registrarComplejo,
+      this.autenticacion, this.registroDeEncargados, this.catalogo, this.agregarCancha, this.agregarHorario, this.editorDeCanchas, this.eliminadorDeCanchas,
+      this.registrarComplejo,
       this.pagarAdelanto, this.verificarPago, this.buscarPorZona, this.verHorarios,
-      this.reservarCancha, this.cancelarReserva, this.verSolicitudes, this.modificarSolicitudes
+      this.reservarCancha, this.cancelarReserva, this.verSolicitudes, this.modificarSolicitudes,
+      // Sprint 2
+      this.editorDeHorarios, this.fichaDeComplejo, this.filtroPorDeporte, this.eliminadorDeHorarios,
+      this.editorDeReservas, this.eliminadorDeReservas, this.bajaDeComplejo, this.consultaDeSolicitud,
+      this.consultaDePagosPendientes, this.pagoDeComision, this.eliminacionDeSolicitudes, this.consultaDeCobros,
+      this.editorDePagos, this.reporteDeIngresos
     ];
   }
 
   /**
    * TABLA DE ACCIONES: toda la comunicación Front <-> Back en un solo lugar.
    * Formato: [acción, quién puede usarla, clase que la atiende, método de esa clase].
+   * «personalDelComplejo» = la cuenta del complejo (dueño) o la de su encargado (solo Agregar horario, del Sprint 1).
+   * «encargado» = solo el encargado del complejo, como dice el backlog del Sprint 2
+   *   (Modificar y Eliminar horario, Modificar y Eliminar reserva).
    */
   acciones() {
     return [
@@ -71,6 +117,10 @@ class ApiCanchaYA {
       ["registrarUsuario", "todos", this.autenticacion, "atenderRegistro"],
       ["iniciarSesion", "todos", this.autenticacion, "atenderInicioDeSesion"],
       ["cerrarSesion", "todos", this.autenticacion, "atenderCierreDeSesion"],
+
+      // ---- Base común Sprint 2: el dueño registra a sus encargados ----
+      ["listarEncargados", "complejo", this.registroDeEncargados, "atenderListarEncargados"],
+      ["registrarEncargado", "complejo", this.registroDeEncargados, "atenderRegistrarEncargado"],
 
       // ---- Comunes: catálogos y datos de una cancha ----
       ["listarDeportes", "todos", this.catalogo, "atenderDeportes"],
@@ -85,11 +135,16 @@ class ApiCanchaYA {
       // ---- Épica Canchas: Agregar cancha (Joseph) ----
       ["listarCanchasDelComplejo", "complejo", this.agregarCancha, "atenderListarCanchas"],
       ["agregarCancha", "complejo", this.agregarCancha, "atenderAgregarCancha"],
-      ["editarCancha", "complejo", this.agregarCancha, "atenderEditarCancha"],
+
+      // ---- Épica Canchas: Modificar cancha (Joseph, Sprint 2) ----
+      ["modificarCancha", "complejo", this.editorDeCanchas, "atenderModificarCancha"],
+
+      // ---- Épica Canchas: Eliminar cancha (Joseph, Sprint 2) ----
+      ["eliminarCancha", "complejo", this.eliminadorDeCanchas, "atenderEliminarCancha"],
 
       // ---- Épica Horarios: Agregar horario (Joseph) ----
-      ["listarHorariosDelComplejo", "complejo", this.agregarHorario, "atenderListarHorarios"],
-      ["agregarHorario", "complejo", this.agregarHorario, "atenderAgregarHorario"],
+      ["listarHorariosDelComplejo", "personalDelComplejo", this.agregarHorario, "atenderListarHorarios"],
+      ["agregarHorario", "personalDelComplejo", this.agregarHorario, "atenderAgregarHorario"],
 
       // ---- Épica Canchas: Buscar por zona (Manuel) ----
       ["buscarCanchasPorZona", "todos", this.buscarPorZona, "atenderBuscarPorZona"],
@@ -124,7 +179,37 @@ class ApiCanchaYA {
       // ---- Épica Complejos: Ver y Modificar solicitudes (David) ----
       ["listarSolicitudesDeComplejos", "administrador", this.verSolicitudes, "atenderListarSolicitudes"],
       ["verSolicitudDeComplejo", "administrador", this.verSolicitudes, "atenderVerSolicitud"],
-      ["decidirSolicitudDeComplejo", "administrador", this.modificarSolicitudes, "atenderDecision"]
+      ["decidirSolicitudDeComplejo", "administrador", this.modificarSolicitudes, "atenderDecision"],
+
+      // =================== SPRINT 2 ===================
+      // ---- Épica Horarios: Modificar horario (Joseph) y Eliminar horario (Manuel) ----
+      ["modificarHorario", "encargado", this.editorDeHorarios, "atenderModificarHorario"],
+      ["eliminarHorario", "encargado", this.eliminadorDeHorarios, "atenderEliminarHorario"],
+
+      // ---- Épica Canchas: Ver detalles del complejo y Filtrar por deporte (Manuel) ----
+      ["verDetallesDelComplejo", "todos", this.fichaDeComplejo, "atenderVerDetalles"],
+      ["filtrarCanchasPorDeporte", "todos", this.filtroPorDeporte, "atenderFiltrar"],
+
+      // ---- Épica Reservas: Modificar reserva y Eliminar reserva (Álvaro) ----
+      ["listarReservasRecibidas", "encargado", this.editorDeReservas, "atenderListarRecibidas"],
+      ["modificarReserva", "encargado", this.editorDeReservas, "atenderModificarReserva"],
+      ["eliminarReserva", "encargado", this.eliminadorDeReservas, "atenderEliminarReserva"],
+
+      // ---- Épica Complejos: Eliminar registro (Álvaro) y Consultar estado de solicitud (Nicole) ----
+      ["eliminarRegistroDeComplejo", "complejo", this.bajaDeComplejo, "atenderEliminarRegistro"],
+      ["consultarEstadoDeSolicitud", "todos", this.consultaDeSolicitud, "atenderConsultar"],
+
+      // ---- Épica Pagos: Consultar pagos pendientes y Pagar comisión (Nicole) ----
+      ["consultarPagosPendientes", "complejo", this.consultaDePagosPendientes, "atenderConsultar"],
+      ["pagarComision", "complejo", this.pagoDeComision, "atenderPagar"],
+
+      // ---- Épica Complejos: Eliminar solicitudes (Álvaro) ----
+      ["eliminarSolicitudDeComplejo", "administrador", this.eliminacionDeSolicitudes, "atenderEliminar"],
+
+      // ---- Épica Pagos: Ver pagos pendientes (Nicole), Modificar pagos (Joseph) y Generar reporte de ingresos (Manuel) ----
+      ["verPagosPendientes", "administrador", this.consultaDeCobros, "atenderVerPendientes"],
+      ["modificarPago", "administrador", this.editorDePagos, "atenderModificar"],
+      ["generarReporteDeIngresos", "administrador", this.reporteDeIngresos, "atenderGenerar"]
     ];
   }
 
@@ -133,6 +218,8 @@ class ApiCanchaYA {
     const guardias = {
       jugador: this.servidor.requerirJugador,
       complejo: this.servidor.requerirComplejo,
+      encargado: this.servidor.requerirEncargado,
+      personalDelComplejo: this.servidor.requerirPersonalDelComplejo,
       administrador: this.servidor.requerirAdministrador
     };
     return guardias[quien] || null;

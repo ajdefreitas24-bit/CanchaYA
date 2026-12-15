@@ -59,7 +59,8 @@ class VerHorariosDisponiblesVista extends Vista {
       this.app.buscador.actualizarPasos(2);
       this.elementos.resumen.innerHTML = `
         <span class="summary-icon" aria-hidden="true">${Formato.escaparHTML(cancha.icono)}</span>
-        <div class="summary-main"><span class="section-kicker">${Formato.escaparHTML(cancha.deporte)} · ${Formato.escaparHTML(cancha.complejo)}</span><h3>${Formato.escaparHTML(cancha.nombre)}</h3><span class="court-location">⌖ &nbsp;${Formato.escaparHTML(cancha.ubicacion)}</span></div>
+        <div class="summary-main"><span class="section-kicker">${Formato.escaparHTML(cancha.deporte)} · ${Formato.escaparHTML(cancha.complejo)}</span><h3>${Formato.escaparHTML(cancha.nombre)}</h3><span class="court-location">⌖ &nbsp;${Formato.escaparHTML(cancha.ubicacion)}</span>
+        <a class="text-button" href="/HTML/Canchas/detalle_complejo.html?id=${encodeURIComponent(cancha.complejoId)}">Ver detalles del complejo →</a></div>
         <div class="summary-specs"><span>${Formato.escaparHTML(cancha.capacidad)}</span></div>
         <div class="summary-price"><strong>$${Formato.escaparHTML(cancha.precioPorHora)}</strong><span>por hora</span></div>
       `;
