@@ -2,15 +2,15 @@
  * Historia «Agregar cancha» (épica Canchas). Página Canchas/agregar_cancha.html.
  * El encargado del complejo (ya aprobado) publica una cancha: deporte (solo los
  * que ofrece su complejo), nombre, ubicación, capacidad, precio por hora y foto.
- * También puede editar las canchas que ya tiene.
- * Habla con la API (POST /api) con las acciones «listarCanchasDelComplejo»,
- * «agregarCancha» y «editarCancha».
+ * Cada cancha de la lista tiene el botón «Modificar», que lleva a la historia
+ * «Modificar cancha» (página Canchas/modificar_cancha.html), y el botón «Eliminar»,
+ * que atiende la clase EliminacionDeCanchaVista (historia «Eliminar cancha»).
+ * Habla con la API (POST /api) con las acciones «listarCanchasDelComplejo» y «agregarCancha».
  */
 class AgregarCanchaPagina extends Pagina {
   constructor() {
     super();
     this.canchas = [];
-    this.canchaEditandoId = null;
     this.elementos = {
       formulario: this.$("#court-form"),
       titulo: this.$("#court-form-title"),
@@ -22,12 +22,17 @@ class AgregarCanchaPagina extends Pagina {
       foto: this.$("#court-photo"),
       vistaPrevia: this.$("#court-photo-preview"),
       error: this.$("#court-form-error"),
-      botonCancelarEdicion: this.$("#cancel-court-edit"),
       botonGuardar: this.$("#save-court"),
       lista: this.$("#complex-courts-list")
     };
+    this.eliminacion = new EliminacionDeCanchaVista(this); // historia «Eliminar cancha» (Sprint 2)
     this.configurarEventos();
     this.iniciar();
+  }
+
+  /** Vuelve a pedir la lista de canchas del complejo y la muestra. */
+  async recargarCanchas() {
+    this.mostrarCanchas((await this.api.llamar("listarCanchasDelComplejo")).canchas);
   }
 
   async iniciar() {
@@ -71,7 +76,8 @@ class AgregarCanchaPagina extends Pagina {
         <div><strong>${Formato.escaparHTML(cancha.nombre)} · ${Formato.escaparHTML(cancha.deporte)}</strong>
         <span>${Formato.escaparHTML(cancha.ubicacion)} · ${Formato.escaparHTML(cancha.capacidad)}</span>
         <small>$${Formato.escaparHTML(cancha.precioPorHora)} por hora</small></div>
-        <button class="secondary-button edit-court-button" type="button" data-cancha-editar="${Formato.escaparHTML(cancha.id)}">Editar</button>
+        <a class="secondary-button edit-court-button" href="/HTML/Canchas/modificar_cancha.html?id=${encodeURIComponent(cancha.id)}">Modificar</a>
+        ${this.eliminacion.boton(cancha)}
       </article>
     `).join("");
   }
@@ -79,37 +85,11 @@ class AgregarCanchaPagina extends Pagina {
   /** Deja el formulario vacío para publicar una cancha nueva. */
   reiniciarFormulario() {
     const e = this.elementos;
-    this.canchaEditandoId = null;
     e.formulario.reset();
     if (this.zonaDelComplejo) e.ubicacion.value = this.zonaDelComplejo;
-    e.foto.required = true;
     e.vistaPrevia.hidden = true;
     e.vistaPrevia.removeAttribute("src");
-    e.botonCancelarEdicion.hidden = true;
-    e.botonGuardar.innerHTML = 'Publicar cancha <span aria-hidden="true">→</span>';
-    e.titulo.textContent = "Datos de la cancha";
     this.mostrarTexto(e.error);
-  }
-
-  /** Llena el formulario con una cancha existente para editarla. */
-  editar(cancha) {
-    const e = this.elementos;
-    this.reiniciarFormulario();
-    this.canchaEditandoId = cancha.id;
-    e.deporte.value = cancha.deporteId;
-    e.nombre.value = cancha.nombre;
-    e.ubicacion.value = cancha.ubicacionSector;
-    e.capacidad.value = cancha.capacidadPersonas;
-    e.precio.value = cancha.precioPorHora;
-    e.foto.required = false; // si no elige otra foto, se queda la que tenía
-    if (cancha.fotoUrl) {
-      e.vistaPrevia.src = cancha.fotoUrl;
-      e.vistaPrevia.hidden = false;
-    }
-    e.botonCancelarEdicion.hidden = false;
-    e.botonGuardar.innerHTML = 'Guardar cambios <span aria-hidden="true">→</span>';
-    e.titulo.textContent = "Editar cancha";
-    e.formulario.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   /** Revisa en el navegador el tipo y el tamaño de la foto antes de enviarla. */
@@ -142,15 +122,10 @@ class AgregarCanchaPagina extends Pagina {
     try {
       const foto = e.foto.files[0];
       if (foto) datos.foto = await ApiCliente.leerArchivo(foto);
-      const editando = Boolean(this.canchaEditandoId);
-      await (editando
-        ? this.api.llamar("editarCancha", { ...datos, id: this.canchaEditandoId })
-        : this.api.llamar("agregarCancha", datos));
+      await this.api.llamar("agregarCancha", datos);
       this.reiniciarFormulario();
-      this.mostrarCanchas((await this.api.llamar("listarCanchasDelComplejo")).canchas);
-      await this.ventana.mostrar(editando
-        ? "La información de la cancha se actualizó."
-        : "La cancha se publicó y ya está disponible para los jugadores.");
+      await this.recargarCanchas();
+      await this.ventana.mostrar("La cancha se publicó y ya está disponible para los jugadores.");
     } catch (error) {
       this.mostrarTexto(e.error, error.message);
     } finally {
@@ -162,12 +137,7 @@ class AgregarCanchaPagina extends Pagina {
     const e = this.elementos;
     e.formulario.addEventListener("submit", (evento) => this.guardar(evento));
     e.foto.addEventListener("change", () => this.revisarFoto());
-    e.botonCancelarEdicion.addEventListener("click", () => this.reiniciarFormulario());
-    e.lista.addEventListener("click", (evento) => {
-      const boton = evento.target.closest("[data-cancha-editar]");
-      const cancha = boton && this.canchas.find((item) => item.id === boton.dataset.canchaEditar);
-      if (cancha) this.editar(cancha);
-    });
+    this.eliminacion.conectar(e.lista);
     this.conectarCerrarSesion(this.$("#logout-button"));
   }
 }
