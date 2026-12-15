@@ -42,28 +42,32 @@ test("Modificar horario: el encargado cambia las horas de un horario", async () 
 
 test("Modificar horario: valida los datos y no deja que choque con otro horario", async () => {
   const dueno = await cliente.complejoAprobado(["futbol"]);
+  const encargado = await cliente.encargado(dueno);
   const cancha = await cliente.cancha(dueno);
   const fecha = cliente.fechaMas(2);
   await cliente.horario(dueno, cancha.id, fecha, "08:00", "10:00");
   const segundo = await cliente.horario(dueno, cancha.id, fecha, "18:00", "20:00");
-  const choque = await cliente.llamar("modificarHorario", { id: segundo.id, fecha, horaInicio: "09:00", horaFin: "11:00" }, dueno);
+  const choque = await cliente.llamar("modificarHorario", { id: segundo.id, fecha, horaInicio: "09:00", horaFin: "11:00" }, encargado);
   assert.equal(choque.status, 409);
-  const invalido = await cliente.llamar("modificarHorario", { id: segundo.id, fecha, horaInicio: "20:00", horaFin: "19:00" }, dueno);
+  const invalido = await cliente.llamar("modificarHorario", { id: segundo.id, fecha, horaInicio: "20:00", horaFin: "19:00" }, encargado);
   assert.equal(invalido.status, 400);
   assert.ok(invalido.json.errores.horaFin);
   // Se puede «achicar» el mismo horario sin chocar consigo mismo.
-  assert.equal((await cliente.llamar("modificarHorario", { id: segundo.id, fecha, horaInicio: "18:00", horaFin: "19:00" }, dueno)).status, 200);
+  assert.equal((await cliente.llamar("modificarHorario", { id: segundo.id, fecha, horaInicio: "18:00", horaFin: "19:00" }, encargado)).status, 200);
 });
 
 test("Modificar horario: no se cambia un horario con reservas activas ni el de otro complejo", async () => {
   const dueno = await cliente.complejoAprobado(["futbol"]);
+  const encargado = await cliente.encargado(dueno);
   const cancha = await cliente.cancha(dueno);
   const fecha = cliente.fechaMas(2);
   const horario = await cliente.horario(dueno, cancha.id, fecha, "18:00", "20:00");
   await cliente.reservaConfirmada(await cliente.jugador(), dueno, cancha.id, fecha, ["19:00"]);
-  const respuesta = await cliente.llamar("modificarHorario", { id: horario.id, fecha, horaInicio: "08:00", horaFin: "10:00" }, dueno);
+  // Según el backlog es historia del encargado: el dueño no puede.
+  assert.equal((await cliente.llamar("modificarHorario", { id: horario.id, fecha, horaInicio: "08:00", horaFin: "10:00" }, dueno)).status, 403);
+  const respuesta = await cliente.llamar("modificarHorario", { id: horario.id, fecha, horaInicio: "08:00", horaFin: "10:00" }, encargado);
   assert.equal(respuesta.status, 409);
   assert.match(respuesta.json.error, /reserva activa/);
-  const ajeno = await cliente.complejoAprobado(["futbol"]);
+  const ajeno = await cliente.encargado(await cliente.complejoAprobado(["futbol"]));
   assert.equal((await cliente.llamar("modificarHorario", { id: horario.id, fecha, horaInicio: "08:00", horaFin: "10:00" }, ajeno)).status, 404);
 });

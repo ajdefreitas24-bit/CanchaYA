@@ -43,14 +43,17 @@ test("Eliminar horario: el encargado borra un horario sin reservas", async () =>
 
 test("Eliminar horario: no se borra si tiene una reserva activa; sí cuando la cancelan", async () => {
   const dueno = await cliente.complejoAprobado(["futbol"]);
+  const encargado = await cliente.encargado(dueno);
   const cancha = await cliente.cancha(dueno);
   const fecha = cliente.fechaMas(2);
   const horario = await cliente.horario(dueno, cancha.id, fecha);
   const jugador = await cliente.jugador();
   const reserva = await cliente.reservaConfirmada(jugador, dueno, cancha.id, fecha, ["18:00"]);
-  assert.equal((await cliente.llamar("eliminarHorario", { id: horario.id }, dueno)).status, 409);
+  // Según el backlog es historia del encargado: el dueño no puede.
+  assert.equal((await cliente.llamar("eliminarHorario", { id: horario.id }, dueno)).status, 403);
+  assert.equal((await cliente.llamar("eliminarHorario", { id: horario.id }, encargado)).status, 409);
   assert.equal((await cliente.llamar("cancelarReserva", { id: reserva }, jugador)).status, 200);
-  assert.equal((await cliente.llamar("eliminarHorario", { id: horario.id }, dueno)).status, 200);
+  assert.equal((await cliente.llamar("eliminarHorario", { id: horario.id }, encargado)).status, 200);
 });
 
 test("Eliminar horario: no se borra el horario de otro complejo", async () => {

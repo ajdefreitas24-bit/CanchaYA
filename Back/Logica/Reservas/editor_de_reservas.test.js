@@ -55,17 +55,21 @@ test("Modificar reserva: el encargado mueve una reserva confirmada y el jugador 
 
 test("Modificar reserva: exige motivo, la misma cantidad de horas y horas libres", async () => {
   const dueno = await cliente.complejoAprobado(["futbol"]);
+  const encargado = await cliente.encargado(dueno);
   const cancha = await cliente.cancha(dueno);
   const fecha = cliente.fechaMas(2);
   await cliente.horario(dueno, cancha.id, fecha, "18:00", "21:00");
   const id = await cliente.reservaConfirmada(await cliente.jugador(), dueno, cancha.id, fecha, ["18:00"]);
   await cliente.reservaConfirmada(await cliente.jugador(), dueno, cancha.id, fecha, ["19:00"]);
-  assert.equal((await cliente.llamar("modificarReserva", { id, fecha, horarios: ["20:00"], motivo: "" }, dueno)).status, 400);
-  assert.equal((await cliente.llamar("modificarReserva", { id, fecha, horarios: ["19:00", "20:00"], motivo: "Cambio" }, dueno)).status, 400);
-  assert.equal((await cliente.llamar("modificarReserva", { id, fecha, horarios: ["19:00"], motivo: "Cambio" }, dueno)).status, 409);
-  assert.equal((await cliente.llamar("modificarReserva", { id, fecha, horarios: ["10:00"], motivo: "Cambio" }, dueno)).status, 409);
+  assert.equal((await cliente.llamar("modificarReserva", { id, fecha, horarios: ["20:00"], motivo: "" }, encargado)).status, 400);
+  assert.equal((await cliente.llamar("modificarReserva", { id, fecha, horarios: ["19:00", "20:00"], motivo: "Cambio" }, encargado)).status, 400);
+  assert.equal((await cliente.llamar("modificarReserva", { id, fecha, horarios: ["19:00"], motivo: "Cambio" }, encargado)).status, 409);
+  assert.equal((await cliente.llamar("modificarReserva", { id, fecha, horarios: ["10:00"], motivo: "Cambio" }, encargado)).status, 409);
+  // Según el backlog es historia del encargado: el dueño no puede.
+  assert.equal((await cliente.llamar("modificarReserva", { id, fecha, horarios: ["20:00"], motivo: "Cambio" }, dueno)).status, 403);
+  assert.equal((await cliente.llamar("listarReservasRecibidas", {}, dueno)).status, 403);
   // La reserva no se movió.
-  const reserva = (await cliente.llamar("listarReservasRecibidas", {}, dueno)).json.reservas.find((item) => item.id === id);
+  const reserva = (await cliente.llamar("listarReservasRecibidas", {}, encargado)).json.reservas.find((item) => item.id === id);
   assert.deepEqual(reserva.horarios, ["18:00"]);
 });
 

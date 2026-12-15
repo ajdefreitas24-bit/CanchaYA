@@ -58,6 +58,8 @@ test("Eliminar reserva: no se elimina la reserva de otro complejo", async () => 
   const fecha = cliente.fechaMas(2);
   await cliente.horario(dueno, cancha.id, fecha, "18:00", "20:00");
   const id = await cliente.reservaConfirmada(await cliente.jugador(), dueno, cancha.id, fecha, ["18:00"]);
-  const otro = await cliente.complejoAprobado(["futbol"]);
+  const otro = await cliente.encargado(await cliente.complejoAprobado(["futbol"]));
   assert.equal((await cliente.llamar("eliminarReserva", { id, motivo: "No es mía" }, otro)).status, 404);
+  // Según el backlog es historia del encargado: el dueño no puede.
+  assert.equal((await cliente.llamar("eliminarReserva", { id, motivo: "Soy el dueño" }, dueno)).status, 403);
 });

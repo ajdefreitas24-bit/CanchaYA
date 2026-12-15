@@ -17,7 +17,7 @@ const { ModificarSolicitudes } = require("../Logica/Solicitudes/modificar_solici
 // ---- Sprint 2 ----
 const { EditorDeHorarios } = require("../Logica/Horarios/editor_de_horarios");
 const { EliminadorDeHorarios } = require("../Logica/Horarios/eliminador_de_horarios");
-const { FichaDeComplejo } = require("../Logica/Complejos/ficha_de_complejo");
+const { FichaDeComplejo } = require("../Logica/Canchas/ficha_de_complejo");
 const { FiltroPorDeporte } = require("../Logica/Canchas/filtro_por_deporte");
 const { EditorDeReservas } = require("../Logica/Reservas/editor_de_reservas");
 const { EliminadorDeReservas } = require("../Logica/Reservas/eliminador_de_reservas");
@@ -106,7 +106,9 @@ class ApiCanchaYA {
   /**
    * TABLA DE ACCIONES: toda la comunicación Front <-> Back en un solo lugar.
    * Formato: [acción, quién puede usarla, clase que la atiende, método de esa clase].
-   * «personalDelComplejo» = la cuenta del complejo (dueño) o la de su encargado.
+   * «personalDelComplejo» = la cuenta del complejo (dueño) o la de su encargado (solo Agregar horario, del Sprint 1).
+   * «encargado» = solo el encargado del complejo, como dice el backlog del Sprint 2
+   *   (Modificar y Eliminar horario, Modificar y Eliminar reserva).
    */
   acciones() {
     return [
@@ -181,17 +183,17 @@ class ApiCanchaYA {
 
       // =================== SPRINT 2 ===================
       // ---- Épica Horarios: Modificar horario (Joseph) y Eliminar horario (Manuel) ----
-      ["modificarHorario", "personalDelComplejo", this.editorDeHorarios, "atenderModificarHorario"],
-      ["eliminarHorario", "personalDelComplejo", this.eliminadorDeHorarios, "atenderEliminarHorario"],
+      ["modificarHorario", "encargado", this.editorDeHorarios, "atenderModificarHorario"],
+      ["eliminarHorario", "encargado", this.eliminadorDeHorarios, "atenderEliminarHorario"],
 
       // ---- Épica Canchas: Ver detalles del complejo y Filtrar por deporte (Manuel) ----
       ["verDetallesDelComplejo", "todos", this.fichaDeComplejo, "atenderVerDetalles"],
       ["filtrarCanchasPorDeporte", "todos", this.filtroPorDeporte, "atenderFiltrar"],
 
       // ---- Épica Reservas: Modificar reserva y Eliminar reserva (Álvaro) ----
-      ["listarReservasRecibidas", "personalDelComplejo", this.editorDeReservas, "atenderListarRecibidas"],
-      ["modificarReserva", "personalDelComplejo", this.editorDeReservas, "atenderModificarReserva"],
-      ["eliminarReserva", "personalDelComplejo", this.eliminadorDeReservas, "atenderEliminarReserva"],
+      ["listarReservasRecibidas", "encargado", this.editorDeReservas, "atenderListarRecibidas"],
+      ["modificarReserva", "encargado", this.editorDeReservas, "atenderModificarReserva"],
+      ["eliminarReserva", "encargado", this.eliminadorDeReservas, "atenderEliminarReserva"],
 
       // ---- Épica Complejos: Eliminar registro (Álvaro) y Consultar estado de solicitud (Nicole) ----
       ["eliminarRegistroDeComplejo", "complejo", this.bajaDeComplejo, "atenderEliminarRegistro"],

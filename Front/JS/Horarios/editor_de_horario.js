@@ -24,7 +24,7 @@ class EditorDeHorarioPagina extends Pagina {
   }
 
   async iniciar() {
-    if (!(await this.exigirSesion(["complejo", "encargado"]))) return;
+    if (!(await this.exigirSesion(["encargado"]))) return;
     await this.recargarHorarios();
   }
 
