@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7f2">
+    <title>Reporte de ingresos — CanchaYA</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/CSS/styles.css">
+    <link rel="stylesheet" href="/CSS/workflow.css">
+    <link rel="stylesheet" href="/CSS/sprint2.css">
+    <script src="/JS/Pantalla_principal/api_cliente.js" defer></script>
+    <script src="/JS/Pantalla_principal/formato.js" defer></script>
+    <script src="/JS/Pantalla_principal/ventana_mensaje.js" defer></script>
+    <script src="/JS/Pantalla_principal/ventana_confirmacion.js" defer></script>
+    <script src="/JS/Pantalla_principal/pagina.js" defer></script>
+    <script src="/JS/Pagos/reporte_de_ingresos.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header workflow-header">
+      <a class="brand" href="/" aria-label="CanchaYA, inicio"><span class="brand-mark" aria-hidden="true">C</span><span>cancha<span class="brand-accent">YA</span></span></a>
+      <div class="header-right">
+        <span class="header-note"><span class="live-dot"></span> Administrador de CanchaYA</span>
+        <button class="text-button" id="logout-button" type="button">Cerrar sesión</button>
+      </div>
+    </header>
+    <main class="workflow-page wide-page">
+      <a class="back-link" href="/HTML/Solicitudes/solicitudes.html">← Volver a solicitudes</a>
+      <nav class="inline-actions no-print" aria-label="Menú del administrador">
+        <a class="secondary-button" href="/HTML/Solicitudes/solicitudes.html">Solicitudes</a>
+        <a class="secondary-button" href="/HTML/Pagos/pagos_admin.html">Pagos pendientes</a>
+        <a class="secondary-button" href="/HTML/Pagos/reporte_ingresos.html">Reporte de ingresos</a>
+      </nav>
+      <div class="eyebrow"><span class="eyebrow-line"></span> ÁREA DEL ADMINISTRADOR</div>
+      <h1>Reporte de <span>ingresos.</span></h1>
+      <section class="page-section no-print">
+        <form class="inline-form" id="report-form" novalidate>
+          <label>Desde el mes <input name="desde" type="month" required></label>
+          <label>Hasta el mes <input name="hasta" type="month" required></label>
+          <p class="form-error" id="report-error" role="alert" hidden></p>
+          <div class="inline-actions"><button class="primary-button" type="submit">Generar reporte</button></div>
+        </form>
+      </section>
+      <div class="inline-actions no-print" id="report-actions" hidden>
+        <button class="secondary-button" id="print-report" type="button">Imprimir o guardar en PDF</button>
+        <button class="secondary-button" id="download-report" type="button">Descargar CSV</button>
+      </div>
+      <section class="page-section" id="report-result" hidden></section>
+    </main>
+    <footer class="site-footer"><span>© 2026 CANCHAYA</span><span>MENOS COORDINAR. MÁS JUGAR.</span><span>HECHO PARA EL JUEGO <span class="footer-star">✳</span></span></footer>
+  </body>
+</html>

@@ -13,7 +13,9 @@
     <script src="/JS/Pantalla_principal/api_cliente.js" defer></script>
     <script src="/JS/Pantalla_principal/formato.js" defer></script>
     <script src="/JS/Pantalla_principal/ventana_mensaje.js" defer></script>
+    <script src="/JS/Pantalla_principal/ventana_confirmacion.js" defer></script>
     <script src="/JS/Pantalla_principal/pagina.js" defer></script>
+    <script src="/JS/Canchas/eliminacion_de_cancha.js" defer></script>
     <script src="/JS/Canchas/agregar_cancha.js" defer></script>
   </head>
   <body>
@@ -27,7 +29,7 @@
       <h1>Agrega una <span>cancha.</span></h1>
       <p class="workflow-lead">Los jugadores verán la cancha en las búsquedas. Después agrégale horarios para que puedan reservarla.</p>
 
-      <!-- El mismo formulario sirve para publicar una cancha nueva o editar una existente. -->
+      <!-- Formulario para publicar una cancha nueva. Para cambiarla está «Modificar cancha». -->
       <section class="page-section" aria-labelledby="court-form-title">
         <div class="section-title"><h2 id="court-form-title">Datos de la cancha</h2></div>
         <form class="court-form" id="court-form">
@@ -54,7 +56,6 @@
           </label>
           <p class="form-error" id="court-form-error" role="alert" hidden></p>
           <div class="court-form-actions">
-            <button class="secondary-button" id="cancel-court-edit" type="button" hidden>Cancelar edición</button>
             <button class="primary-button" id="save-court" type="submit">Publicar cancha <span aria-hidden="true">→</span></button>
           </div>
         </form>

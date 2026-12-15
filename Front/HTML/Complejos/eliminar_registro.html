@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7f2">
+    <title>Eliminar registro — CanchaYA</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/CSS/styles.css">
+    <link rel="stylesheet" href="/CSS/workflow.css">
+    <link rel="stylesheet" href="/CSS/sprint2.css">
+    <script src="/JS/Pantalla_principal/api_cliente.js" defer></script>
+    <script src="/JS/Pantalla_principal/formato.js" defer></script>
+    <script src="/JS/Pantalla_principal/ventana_mensaje.js" defer></script>
+    <script src="/JS/Pantalla_principal/ventana_confirmacion.js" defer></script>
+    <script src="/JS/Pantalla_principal/pagina.js" defer></script>
+    <script src="/JS/Complejos/baja_de_complejo.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header workflow-header">
+      <a class="brand" href="/" aria-label="CanchaYA, inicio"><span class="brand-mark" aria-hidden="true">C</span><span>cancha<span class="brand-accent">YA</span></span></a>
+      <div class="header-right">
+        <button class="text-button" id="logout-button" type="button">Cerrar sesión</button>
+      </div>
+    </header>
+    <main class="workflow-page wide-page">
+      <a class="back-link" href="/">← Volver al panel de mi complejo</a>
+      <div class="eyebrow"><span class="eyebrow-line"></span> MI COMPLEJO</div>
+      <h1>Eliminar <span>registro.</span></h1>
+      <p class="workflow-lead">Tu complejo dejará de aparecer en CanchaYA. No puedes hacerlo si tienes reservas activas o comisiones sin pagar.</p>
+      <section class="page-section">
+        <form class="inline-form" id="delete-complex-form" novalidate>
+          <label>Motivo (opcional) <textarea name="motivo" rows="3" maxlength="300"></textarea></label>
+          <label>Escribe tu contraseña para confirmar <input name="password" type="password" required></label>
+          <p class="form-error" id="delete-complex-error" role="alert" hidden></p>
+          <div class="inline-actions"><button class="primary-button" id="delete-complex" type="submit">Eliminar mi registro</button></div>
+        </form>
+      </section>
+    </main>
+    <footer class="site-footer"><span>© 2026 CANCHAYA</span><span>MENOS COORDINAR. MÁS JUGAR.</span><span>HECHO PARA EL JUEGO <span class="footer-star">✳</span></span></footer>
+  </body>
+</html>

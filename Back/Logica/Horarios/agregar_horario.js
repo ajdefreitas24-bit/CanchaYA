@@ -7,7 +7,7 @@ const { LogicaBase } = require("../Pantalla_principal/logica_base");
  *   2. Validar los datos ingresados (cancha, fecha, hora de inicio y hora de fin).
  *   3. Verificar si el horario se superpone con otro de la misma cancha.
  *   4. Registrar el horario                             -> objeto «Horario».
- * El encargado entra con la cuenta del complejo, desde el panel de su complejo.
+ * Desde el Sprint 2 la usan el encargado (con su propia cuenta) y el dueño del complejo.
  */
 class AgregarHorario extends LogicaBase {
   /** Las horas van en punto, entre las 07:00 y las 22:00. */
@@ -124,8 +124,8 @@ class AgregarHorario extends LogicaBase {
   atenderListarHorarios(req, res) {
     const servidor = this.servidor;
     res.json({
-      canchas: this.buscarCanchasDelComplejo(req.usuario.id),
-      horarios: this.listarHorarios(req.usuario.id, servidor.fechaLocal())
+      canchas: this.buscarCanchasDelComplejo(req.complejoId),
+      horarios: this.listarHorarios(req.complejoId, servidor.fechaLocal())
     });
   }
 
@@ -133,7 +133,7 @@ class AgregarHorario extends LogicaBase {
   // Acción «agregarHorario» de la API (POST /api, ver Back/API/api.js).
   atenderAgregarHorario(req, res) {
     const servidor = this.servidor;
-    const canchas = this.buscarCanchasDelComplejo(req.usuario.id);
+    const canchas = this.buscarCanchasDelComplejo(req.complejoId);
 
     // Paso 2: validar. [Datos inválidos] -> mostrar los datos faltantes o inválidos.
     const validacion = this.validarDatos(req.body || {}, canchas, servidor);

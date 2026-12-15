@@ -1,0 +1,22 @@
+/* Estilos que agrega el Sprint 2 (tablas, filtros, tarjetas de pago). Usa los colores de styles.css. */
+.data-table { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: .95rem; }
+.data-table th, .data-table td { padding: .65rem .75rem; text-align: left; border-bottom: 1px solid rgba(0, 0, 0, .08); }
+.data-table th { font-weight: 700; font-size: .8rem; letter-spacing: .04em; text-transform: uppercase; opacity: .75; }
+.data-table tfoot td { font-weight: 800; border-top: 2px solid rgba(0, 0, 0, .2); }
+.data-table .numero { text-align: right; font-variant-numeric: tabular-nums; }
+.stat-row { display: flex; flex-wrap: wrap; gap: 1rem; margin: 1rem 0; }
+.stat-box { flex: 1 1 180px; padding: 1rem 1.25rem; border-radius: 14px; background: #fff; box-shadow: 0 6px 18px rgba(0, 0, 0, .06); }
+.stat-box strong { display: block; font-size: 1.6rem; }
+.stat-box span { font-size: .85rem; opacity: .75; }
+.inline-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.sport-filter { display: flex; flex-wrap: wrap; gap: .5rem; margin: .75rem 0 1rem; align-items: center; }
+.sport-filter button[aria-pressed="true"] { outline: 3px solid currentColor; }
+.inline-form { display: grid; gap: .75rem; margin-top: .75rem; padding: 1rem; border-radius: 14px; background: rgba(0, 0, 0, .03); }
+.inline-form label { display: grid; gap: .35rem; font-weight: 600; }
+.inline-form input, .inline-form select, .inline-form textarea { padding: .6rem .7rem; border-radius: 10px; border: 1px solid rgba(0, 0, 0, .2); font: inherit; }
+.hour-picker { display: flex; flex-wrap: wrap; gap: .4rem; }
+.hour-picker label { display: inline-flex; gap: .3rem; align-items: center; font-weight: 500; padding: .35rem .6rem; border-radius: 999px; border: 1px solid rgba(0, 0, 0, .15); }
+.reference-thumbnail { max-width: 160px; border-radius: 10px; display: block; margin-top: .5rem; }
+.complex-facts { display: grid; gap: .4rem; margin: 1rem 0; }
+.muted { opacity: .7; }
+@media print { .site-header, .site-footer, .back-link, .no-print { display: none !important; } }

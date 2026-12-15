@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7f2">
+    <title>Mis encargados — CanchaYA</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/CSS/styles.css">
+    <link rel="stylesheet" href="/CSS/workflow.css">
+    <link rel="stylesheet" href="/CSS/sprint2.css">
+    <script src="/JS/Pantalla_principal/api_cliente.js" defer></script>
+    <script src="/JS/Pantalla_principal/formato.js" defer></script>
+    <script src="/JS/Pantalla_principal/ventana_mensaje.js" defer></script>
+    <script src="/JS/Pantalla_principal/ventana_confirmacion.js" defer></script>
+    <script src="/JS/Pantalla_principal/pagina.js" defer></script>
+    <script src="/JS/Complejos/registro_de_encargados.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header workflow-header">
+      <a class="brand" href="/" aria-label="CanchaYA, inicio"><span class="brand-mark" aria-hidden="true">C</span><span>cancha<span class="brand-accent">YA</span></span></a>
+      <div class="header-right">
+        <button class="text-button" id="logout-button" type="button">Cerrar sesión</button>
+      </div>
+    </header>
+    <main class="workflow-page wide-page">
+      <a class="back-link" href="/">← Volver al panel de mi complejo</a>
+      <div class="eyebrow"><span class="eyebrow-line"></span> MI COMPLEJO</div>
+      <h1>Mis <span>encargados.</span></h1>
+      <p class="workflow-lead">El encargado entra con su propia cuenta y maneja los horarios y las reservas recibidas de tu complejo.</p>
+      <section class="page-section" aria-labelledby="manager-form-title">
+        <div class="section-title"><h2 id="manager-form-title">Nuevo encargado</h2></div>
+        <form class="inline-form" id="manager-form" novalidate>
+          <label>Nombre y apellido <input name="nombre" type="text" maxlength="80" required><small class="field-error" data-error-de="nombre" hidden></small></label>
+          <label>Correo <input name="correo" type="email" maxlength="254" required><small class="field-error" data-error-de="correo" hidden></small></label>
+          <label>Contraseña (mínimo 8 caracteres) <input name="password" type="password" minlength="8" maxlength="128" required><small class="field-error" data-error-de="password" hidden></small></label>
+          <p class="form-error" id="manager-form-error" role="alert" hidden></p>
+          <div class="inline-actions"><button class="primary-button" id="save-manager" type="submit">Crear cuenta del encargado</button></div>
+        </form>
+      </section>
+      <section class="page-section" aria-labelledby="managers-title">
+        <div class="section-title"><h2 id="managers-title">Encargados de mi complejo</h2></div>
+        <div class="request-list" id="managers-list" aria-live="polite"></div>
+      </section>
+    </main>
+    <footer class="site-footer"><span>© 2026 CANCHAYA</span><span>MENOS COORDINAR. MÁS JUGAR.</span><span>HECHO PARA EL JUEGO <span class="footer-star">✳</span></span></footer>
+  </body>
+</html>

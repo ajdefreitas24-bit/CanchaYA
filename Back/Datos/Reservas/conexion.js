@@ -48,7 +48,11 @@ class ConexionBaseDeDatos {
       ["Usuarios", "usuarios.sql"],
       ["Solicitudes", "solicitudes.sql"],
       ["Canchas", "canchas.sql"],
-      ["Complejos", "complejos.sql"]
+      ["Complejos", "complejos.sql"],
+      ["Usuarios", "encargados.sql"],
+      ["Pagos", "comisiones.sql"],
+      ["Reservas", "cambios_reserva.sql"],
+      ["Complejos", "complejos_eliminados.sql"]
     ]) {
       this.db.exec(fs.readFileSync(path.join(this.carpetaDatos, directorio, archivo), "utf8"));
     }
@@ -86,6 +90,36 @@ class ConexionBaseDeDatos {
 
     if (!this.columnas("decisiones_reserva").has("motivo_denegacion")) {
       this.db.exec("ALTER TABLE decisiones_reserva ADD COLUMN motivo_denegacion TEXT");
+    }
+
+    // Sprint 2: el tipo de cuenta 'encargado'. SQLite no deja cambiar un CHECK, así que
+    // la tabla usuarios se copia a una nueva que sí lo acepta, sin perder ninguna cuenta.
+    if (!tablaUsuarios.sql.includes("encargado")) {
+      this.agregarTipoEncargado();
+    }
+  }
+
+  /** Rehace la tabla usuarios con el tipo 'encargado' conservando todas las filas. */
+  agregarTipoEncargado() {
+    const nuevaDefinicion = fs.readFileSync(path.join(this.carpetaDatos, "Usuarios", "usuarios.sql"), "utf8")
+      .split("CREATE TABLE IF NOT EXISTS sesiones")[0]
+      .replace("CREATE TABLE IF NOT EXISTS usuarios", "CREATE TABLE usuarios_nueva");
+    this.db.exec("PRAGMA foreign_keys = OFF");
+    try {
+      this.db.exec("BEGIN");
+      this.db.exec(nuevaDefinicion);
+      this.db.exec(`
+        INSERT INTO usuarios_nueva (id, nombre, correo, tipo, password_hash, password_salt, creado_en)
+        SELECT id, nombre, correo, tipo, password_hash, password_salt, creado_en FROM usuarios
+      `);
+      this.db.exec("DROP TABLE usuarios");
+      this.db.exec("ALTER TABLE usuarios_nueva RENAME TO usuarios");
+      this.db.exec("COMMIT");
+    } catch (error) {
+      this.db.exec("ROLLBACK");
+      throw error;
+    } finally {
+      this.db.exec("PRAGMA foreign_keys = ON");
     }
   }
 }

@@ -22,7 +22,7 @@ const TRADUCCIONES = [
   ["POST", /^\/api\/complejos\/registro$/, "registrarComplejo"],
   ["GET", /^\/api\/complejo\/canchas$/, "listarCanchasDelComplejo"],
   ["POST", /^\/api\/complejo\/canchas$/, "agregarCancha"],
-  ["PATCH", /^\/api\/complejo\/canchas\/(?<id>[^/]+)$/, "editarCancha"],
+  ["PATCH", /^\/api\/complejo\/canchas\/(?<id>[^/]+)$/, "modificarCancha"],
   ["GET", /^\/api\/complejo\/horarios$/, "listarHorariosDelComplejo"],
   ["POST", /^\/api\/complejo\/horarios$/, "agregarHorario"],
   ["POST", /^\/api\/reservas\/bloquear$/, "bloquearHorarios"],

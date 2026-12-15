@@ -323,3 +323,117 @@ a.primary-button, a.secondary-button { display: inline-block; text-decoration: n
 @media (max-width: 760px) {
   .auth-submit { margin-left: 0; }
 }
+
+/* Logo de CanchaYA: el escudo reemplaza la letra «C» del encabezado y la pelota de la portada. */
+.brand { color: #063468; }
+.brand-accent { color: #759e39; }
+.brand-mark { width: 44px; height: 44px; border-radius: 0; background: url("logo-canchaya.png") center / contain no-repeat; font-size: 0; }
+.decoration-ball { background: #e8eddc url("logo-canchaya.png") center / 78% no-repeat; font-size: 0; transform: none; }
+
+/* =====================================================================
+   Estilo CanchaYA (azul marino + verde lima, como el prototipo del equipo).
+   Solo cambia la apariencia: las reglas usan «html» delante para ganar a
+   las hojas que se cargan después (workflow.css, sprint2.css, pagos.css).
+   ===================================================================== */
+:root {
+  --navy: #172a4d;
+  --navy-2: #22396a;
+  --navy-deep: #0e1a33;
+  --lime: #84cc16;
+  --lime-hover: #76b80f;
+  --paper: #f4f6fa;
+  --ink: #172a4d;
+  --muted: #64748b;
+  --green: #4d7c0f;
+  --green-dark: #3f6212;
+  --line: #e3e8ef;
+  --card-shadow: 0 10px 30px rgba(15, 23, 42, .05);
+}
+
+/* Encabezado blanco con el logo y el botón azul. */
+html .site-header { background: #fff; border-bottom: 1px solid var(--line); box-shadow: 0 2px 14px rgba(15, 23, 42, .04); }
+html .brand { font-size: 23px; }
+html .site-header .text-button { padding: 10px 18px; border-radius: 12px; background: var(--navy); color: #fff; }
+html .site-header .text-button:hover { background: var(--navy-2); color: #fff; }
+html .live-dot { background: var(--lime); }
+
+/* Portada azul oscuro con degradado. */
+html body:has(#landing-view:not([hidden])) { background: radial-gradient(900px 520px at 12% 18%, rgba(56, 97, 170, .45), transparent 62%), linear-gradient(160deg, #1d3561 0%, var(--navy-deep) 100%) fixed; }
+html .landing-copy h1 { color: #fff; }
+html .landing-copy h1 span { color: var(--lime); }
+html .landing-copy > p { color: #cbd5e1; }
+html .landing-copy .eyebrow { width: fit-content; padding: 9px 15px; border: 1px solid rgba(255, 255, 255, .16); border-radius: 999px; background: rgba(255, 255, 255, .06); color: #a3e635; }
+html .landing-copy .eyebrow-line { width: 8px; height: 8px; border-radius: 50%; background: var(--lime); }
+html .landing-decoration { border-top-color: rgba(255, 255, 255, .14); }
+html .decoration-ball { background-color: #fff; }
+html .decoration-copy { color: #fff; }
+html .decoration-spark { color: var(--lime); }
+html .landing-footer { color: #94a3b8; }
+html body:has(#landing-view:not([hidden])) .site-footer { border-top-color: rgba(255, 255, 255, .08); color: #94a3b8; }
+html .role-panel { border: 0; border-radius: 24px; box-shadow: 0 30px 80px rgba(2, 8, 23, .35); }
+html .role-card, html .complex-signup { border-radius: 16px; }
+html .complex-signup { border-color: #cbd5e1; }
+
+/* Botones: verde lima (principal) y blanco con borde (secundario). */
+html .primary-button { border-radius: 14px; background: var(--lime); color: #13213d; font-weight: 800; box-shadow: 0 6px 16px rgba(132, 204, 22, .28); }
+html .primary-button:hover { background: var(--lime-hover); }
+html .secondary-button { border: 1px solid #dfe5ee; border-radius: 14px; background: #fff; color: var(--navy); }
+html .secondary-button:hover { border-color: #9fb3cf; background: #f8fafc; }
+html .cancel-reservation-button, html .delete-court-button, html .request-actions .secondary-button { color: #b4232c; }
+html .count-badge { background: var(--lime); color: #13213d; }
+
+/* Tarjetas redondeadas con sombra suave. */
+html .dashboard-card, html .notice-card, html .zone-search, html .court-form, html .request-card, html .request-empty,
+html .request-detail-content, html .sport-card, html .court-card, html .court-summary, html .loading-message, html .empty-message,
+html .workflow-summary, html .workflow-form, html .detail-card, html .bank-details, html .upload-field, html .waiting-card,
+html .stat-box, html .advance-card, html .selection-actions, html .reference-container {
+  border-color: var(--line); border-radius: 20px; box-shadow: var(--card-shadow);
+}
+html .court-card { overflow: hidden; }
+html .schedule-fieldset, html .choice-fieldset, html .inline-form { border-color: var(--line); border-radius: 16px; }
+html .error-message, html .form-error, html .form-note, html .selection-message, html .auth-message, html .request-feedback { border-radius: 12px; }
+html .selection-actions .selection-message { border-radius: 0; }
+html .court-photo-field img, html .reference-thumbnail { border-radius: 14px; }
+html .dashboard-card-icon, html .sport-icon, html .summary-icon, html .role-icon, html .complex-signup-icon, html .notice-icon, html .upload-icon {
+  border-radius: 14px; background: #eef3fb; color: var(--navy);
+}
+html .message-icon, html .waiting-icon { background: #ecfccb; color: var(--green); }
+html .message-warning .message-icon { background: #fbf3df; color: #7a5a17; }
+html .message-backdrop { background: rgba(14, 26, 51, .55); }
+html .message-box { border-radius: 24px; }
+
+/* Campos de formulario. */
+html .auth-form input, html .auth-form select, html .court-form input, html .court-form select, html .zone-search-controls select,
+html .form-field input, html .form-field select, html .form-field textarea, html .inline-form input, html .inline-form select,
+html .inline-form textarea, html .rejection-reason-field textarea {
+  border: 1px solid #dfe5ee; border-radius: 12px; background: #f8fafc;
+}
+html .auth-form input:focus, html .auth-form select:focus, html .court-form input:focus, html .court-form select:focus,
+html .form-field input:focus, html .form-field select:focus, html .rejection-reason-field textarea:focus, html .zone-search-controls select:focus {
+  border-color: var(--lime); outline: 3px solid rgba(132, 204, 22, .25); background: #fff;
+}
+
+/* Deportes, horarios y estados en pastillas. */
+html .search-mode-button, html .sport-filter button, html .slot-card, html .choice-option, html .hour-picker label, html .status-label {
+  border-radius: 999px;
+}
+html .search-mode-button { border-color: #dfe5ee; color: var(--navy); }
+html .search-mode-button.selected, html .sport-filter button[aria-pressed="true"] { border-color: var(--navy); background: var(--navy); color: #fff; outline: none; }
+html .slot-card { border-color: #dfe5ee; background: #f8fafc; }
+html .slot-card:hover { border-color: var(--navy); background: #fff; }
+html .slot-card.selected { border: 2px solid var(--lime); background: var(--navy); color: #fff; }
+html .slot-card.selected > span, html .slot-card.selected small { color: #d9f99d; }
+html .date-card { border-color: #dfe5ee; border-radius: 16px; }
+html .date-card:hover { border-color: var(--navy); }
+html .date-card.selected { border-color: var(--navy); background: var(--navy); color: #fff; }
+html .calendar-arrow { border-radius: 50%; color: var(--navy); }
+html .choice-option:has(input:checked) { border-color: var(--lime); background: #ecfccb; color: #365314; }
+html .status-label { background: #ecfccb; color: #3f6212; }
+html .step.active { color: var(--navy); }
+html .step.active > span { border-color: var(--navy); background: var(--navy); color: #fff; }
+html .step.complete > span { border-color: var(--lime); background: var(--lime); color: #13213d; }
+html .sport-card:hover, html .sport-card.selected, html .court-card:hover, html .court-card.selected { border-color: var(--lime); box-shadow: 0 12px 30px rgba(15, 23, 42, .09); }
+html .sport-card.selected { background: #f7fee7; }
+html .data-table th { color: var(--navy); }
+html .request-card > .inline-actions { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 8px; }
+html .court-thumbnail { border-radius: 12px; }
